@@ -1,0 +1,774 @@
+---
+title: "ANOVA paso a paso: de Fisher a R"
+subtitle: "Curso: Introducción a programación y análisis de datos en R"
+author:
+  - name: "Filip Andras"
+    affiliations:
+      - name: "CIMCYC — Universidad de Granada"
+date: "2026-10-15"
+date-format: "D MMMM YYYY"
+lang: es
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-location: left
+    code-fold: false
+    self-contained: true
+    page-layout: full
+    include-in-header:
+      - text: '<style>pre { white-space: pre-wrap; word-wrap: break-word; } .quarto-title-block, #quarto-content { max-width: 1100px; margin: auto; } #TOC { max-width: 220px; }</style>'
+execute:
+  echo: true
+  eval: true
+  warning: false
+  message: false
+---
+
+```{r}
+#| echo: false
+options(scipen = 999, width = 120)
+library(tidyverse)
+library(effectsize)
+```
+
+# Contexto histórico: Ronald A. Fisher
+
+:::: {.columns}
+::: {.column width="65%"}
+**Sir Ronald Aylmer Fisher** (1890-1962) desarrolló el ANOVA (ANalysis Of
+VAriance) en la decada de 1920 mientras trabajaba en la **Rothamsted
+Experimental Station** en Inglaterra, el centro de investigación agrícola
+más antiguo del mundo.
+
+Fisher necesitaba comparar el rendimiento de **múltiples variedades de
+cultivos** simultáneamente. El t-test de Student sólo servía para dos grupos.
+¿Cómo comparar 3, 4, o 10 tratamientos a la vez?
+
+Su solución fue elegante: en lugar de comparar medias directamente,
+**descomponer la varianza total** en componentes explicados e inexplicados.
+:::
+::: {.column width="35%"}
+![](img/fisher.gif){width=75%}
+:::
+::::
+
+# La lógica del ANOVA
+
+## La pregunta central
+
+> ¿Las diferencias entre las medias de los grupos son **mayores** de lo que
+> esperaríamos por **azar**?
+
+Para responder, comparamos dos fuentes de variabilidad:
+
+1. **Varianza entre grupos** (signal): ¿cuánto difieren las medias de los
+   grupos entre sí?
+2. **Varianza dentro de grupos** (noise): ¿cuánto varían las observaciones
+   dentro de cada grupo?
+
+$$F = \frac{\text{varianza entre grupos (signal)}}{\text{varianza dentro de grupos (noise)}}$$
+
+- Si $F \approx 1$: la variabilidad entre grupos no es mayor que el ruido
+  → no hay efecto
+- Si $F >> 1$: las medias de los grupos difieren más de lo esperado por azar
+  → hay efecto
+
+:::: {.columns}
+::: {.column width="50%"}
+![**Varianza entre grupos**: diferencias entre las medias de cada grupo](img/between_variation.png)
+:::
+::: {.column width="50%"}
+![**Varianza dentro de grupos**: dispersión dentro de cada grupo](img/within_variation.png)
+:::
+::::
+
+## ¿Qué pinta tiene una F alta vs una F baja?
+
+:::: {.columns}
+::: {.column width="50%"}
+![**F alto** — medias separadas, poca variabilidad interna: la señal supera al ruido](img/snr_high.png)
+:::
+::: {.column width="50%"}
+![**F bajo** — medias cercanas, mucha variabilidad interna: el ruido enmascara la señal](img/snr_low.png)
+:::
+::::
+
+# La distribución F
+
+([Formulación matemática en Wikipedia](https://en.wikipedia.org/wiki/F-distribution))
+
+## ¿De qué depende?
+
+A diferencia de la distribución t (que depende de un solo df), la distribución
+F depende de **dos parámetros** de grados de libertad:
+
+- $df_1 = K - 1$ — grados de libertad **entre grupos** (número de grupos menos 1)
+- $df_2 = N - K$ — grados de libertad **dentro de grupos** (total de observaciones menos número de grupos)
+
+Por ejemplo, con $K = 3$ grupos y $n = 5$ observaciones por grupo: $df_1 = 3 - 1 = 2$,
+$df_2 = 15 - 3 = 12$, y usamos la distribución $F(2, 12)$.
+
+La forma de la distribución cambia según ambos parámetros:
+
+**Distribución F para diferentes diseños**
+
+```{r}
+#| echo: false
+#| fig-width: 10
+#| fig-height: 6
+# Variamos el numero de grupos Y el n por grupo para ver cómo cambia la F
+# df1 = k - 1 (numero de grupos - 1)
+# df2 = N - k (total observaciones - numero de grupos)
+
+# seq(from, to, length.out) genera una secuencia de 500 puntos entre 0 y 6
+x <- seq(0, 6, length.out = 500)
+
+# plot() dibuja la primera curva
+# df() calcula la densidad de la distribucion F con los grados de libertad indicados
+# type = "l" dibuja una linea (no puntos)
+# lwd = grosor de la linea (line width)
+plot(x, df(x, df1 = 2, df2 = 12), type = "l", lwd = 3, col = "#E74C3C",
+     xlab = "F", ylab = "Densidad",
+     main = "",
+     ylim = c(0, 1))
+
+# lines() añade curvas adicionales al grafico existente
+lines(x, df(x, df1 = 2, df2 = 57),  col = "#E67E22", lwd = 2) # 3 grupos, n=20
+lines(x, df(x, df1 = 4, df2 = 20),  col = "#3498DB", lwd = 2) # 5 grupos, n=5
+lines(x, df(x, df1 = 9, df2 = 40),  col = "#2ECC71", lwd = 2) # 10 grupos, n=5
+
+# legend() añade la leyenda
+# bty = "n" quita el recuadro de la leyenda
+legend("topright",
+       legend = c("3 grupos, n=5    F(2, 12)",
+                  "3 grupos, n=20   F(2, 57)",
+                  "5 grupos, n=5    F(4, 20)",
+                  "10 grupos, n=5   F(9, 40)"),
+       col = c("#E74C3C", "#E67E22", "#3498DB", "#2ECC71"),
+       lwd = c(3, 2, 2, 2), bty = "n")
+```
+
+## ¿Cuándo rechazamos H~0~?
+
+```{r}
+#| echo: false
+#| code-fold: true
+#| fig-width: 10
+#| fig-height: 4
+par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+
+# panel izquierdo: no rechazamos H0 (F pequeno)
+x <- seq(0, 8, length.out = 300)
+y <- df(x, df1 = 2, df2 = 12)
+# qf() calcula el valor critico de la distribucion F
+f_crit <- qf(0.95, df1 = 2, df2 = 12)
+
+plot(x, y, type = "l", lwd = 2, main = "No rechazamos H0 (p > 0.05) | F(2, 12)",
+     xlab = "F", ylab = "Densidad")
+# polygon() rellena la zona de rechazo (cola derecha)
+polygon(c(x[x >= f_crit], rev(x[x >= f_crit])),
+        c(y[x >= f_crit], rep(0, sum(x >= f_crit))),
+        col = rgb(1, 0, 0, 0.2), border = NA)
+# linea vertical del valor critico (p = 0.05)
+abline(v = f_crit, col = "darkred", lwd = 1, lty = 3)
+text(f_crit + 0.2, max(y) * 0.95,
+     paste0("F critico = ", round(f_crit, 2)), col = "darkred", cex = 0.8)
+f_obs_small <- 1.5
+# abline(v = ...) linea vertical; lty = 2 es discontinua
+abline(v = f_obs_small, col = "steelblue", lwd = 2, lty = 2)
+text(f_obs_small + 0.3, max(y) * 0.7,
+     paste0("F = ", f_obs_small), col = "steelblue")
+
+# panel derecho: rechazamos H0 (F grande)
+plot(x, y, type = "l", lwd = 2, main = "Rechazamos H0 (p < 0.05) | F(2, 12)",
+     xlab = "F", ylab = "Densidad")
+polygon(c(x[x >= f_crit], rev(x[x >= f_crit])),
+        c(y[x >= f_crit], rep(0, sum(x >= f_crit))),
+        col = rgb(1, 0, 0, 0.3), border = NA)
+# linea vertical del valor critico (p = 0.05)
+abline(v = f_crit, col = "darkred", lwd = 1, lty = 3)
+text(f_crit + 0.2, max(y) * 0.95,
+     paste0("F critico = ", round(f_crit, 2)), col = "darkred", cex = 0.8)
+f_obs_big <- 5.5
+abline(v = f_obs_big, col = "red", lwd = 2, lty = 2)
+text(f_obs_big + 0.3, max(y) * 0.5,
+     paste0("F = ", f_obs_big), col = "red")
+```
+
+::: {.callout-tip}
+## Relación con el t-test
+Cuando sólo hay **2 grupos**, el ANOVA y el t-test dan el **mismo
+resultado**: $F = t^2$. El ANOVA es una generalización del t-test para
+más de 2 grupos.
+:::
+
+# ANOVA paso a paso: ejemplo del lúpulo
+
+![](img/fisher_anova_hops.png){width=60% fig-align="center"}
+
+## Los datos
+
+Fisher trabajaba con datos agrícolas. Usaremos un ejemplo en su espíritu:
+**3 fertilizantes** diferentes aplicados a plantas de **lúpulo** (usado para
+fabricar cerveza). ¿Producen los fertilizantes diferentes alturas de planta?
+
+```{r}
+# datos: altura de lupulo (cm) con 3 fertilizantes
+fert_A <- c(18, 20, 19, 21, 22)   # fertilizante A
+fert_B <- c(23, 25, 26, 24, 27)   # fertilizante B
+fert_C <- c(21, 22, 23, 20, 24)   # fertilizante C
+
+# combinar en un data frame
+datos <- data.frame(
+  altura       = c(fert_A, fert_B, fert_C),
+  fertilizante = factor(rep(c("A", "B", "C"), each = 5))
+)
+
+# parámetros
+N   <- nrow(datos)     # N = total de observaciones
+K   <- 3               # K = numero de grupos
+n_k <- 5               # n_k = observaciones por grupo (igual en todos los grupos)
+```
+
+## Paso 0: hipótesis
+
+- **H~0~**: $\mu_A = \mu_B = \mu_C$ (todos los fertilizantes producen la
+  misma altura media)
+- **H~1~**: al menos un fertilizante produce una altura media diferente
+
+::: {.callout-note}
+## Notación: $\mu$ vs $\bar{x}$
+$\mu$ (se pronuncia "mu", del griego) es la **media poblacional** — el valor
+verdadero que no conocemos. $\bar{x}$ ("x barra") es la **media muestral** —
+la que calculamos a partir de los datos. El objetivo del test es inferir algo
+sobre $\mu$ a partir de $\bar{x}$.
+:::
+
+## Descriptivos
+
+```{r}
+# media global: la media de TODAS las observaciones
+media_global <- mean(datos$altura)
+print(paste("Media global:", round(media_global, 2)))
+
+# medias y SDs por grupo usando tidyverse
+library(tidyverse)
+datos |>
+  group_by(fertilizante) |>
+  summarise(
+    n     = n(),
+    media = round(mean(altura), 2),
+    sd    = round(sd(altura), 2)
+  )
+```
+
+## Paso 0b: visualizar los datos
+
+```{r}
+#| code-fold: true
+#| fig-width: 10
+#| fig-height: 5
+# ggplot2: boxplot con puntos individuales y media global
+ggplot(datos, aes(x = fertilizante, y = altura, fill = fertilizante)) +
+  geom_boxplot(alpha = 0.6) +
+  geom_jitter(width = 0.1, size = 2) +
+  geom_hline(yintercept = media_global, linetype = "dashed", color = "red") +
+  annotate("text", x = 2.5, y = media_global + 0.5,
+           label = paste0("Media global = ", round(media_global, 1)),
+           color = "red") +
+  labs(x = "Fertilizante", y = "Altura (cm)",
+       title = "Altura de lupulo por fertilizante") +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+## Suma de cuadrados: (1) entre grupos, (2) intra grupos
+
+::: {.panel-tabset}
+
+## Paso 1: SS~between~ (signal)
+
+¿Cuánto difieren las **medias de los grupos** de la **media global**?
+Esta es la varianza **explicada** por los fertilizantes.
+
+![](img/between_variation.png){width=55%}
+
+$$SS_{between} = \sum_{k=1}^{K} n_k \times (\bar{Y}_k - \bar{Y})^2$$
+
+Donde:
+
+- $K$ — número de grupos (aquí: 3 fertilizantes)
+- $n_k$ — número de observaciones en el grupo $k$
+- $\bar{Y}_k$ — media del grupo $k$
+- $\bar{Y}$ — media global
+- Multiplicamos por $n_k$ porque cada grupo contribuye proporcionalmente a su tamaño
+
+```{r}
+# medias de cada grupo — Y_k — que usaremos para calcular las desviaciones
+medias_grupo <- datos |>
+  group_by(fertilizante) |>
+  summarise(Y_k = mean(altura), .groups = "drop")
+
+print(paste("Media A:", medias_grupo$Y_k[medias_grupo$fertilizante == "A"]))
+print(paste("Media B:", medias_grupo$Y_k[medias_grupo$fertilizante == "B"]))
+print(paste("Media C:", medias_grupo$Y_k[medias_grupo$fertilizante == "C"]))
+```
+
+```{r}
+# contribucion de cada grupo a SS_between
+contrib <- medias_grupo |>
+  mutate(
+    Y_k          = round(Y_k, 2),                 # media del grupo k (Y barra_k)
+    Y_global     = round(media_global, 2),         # media global (Y barra)
+    n_k          = n_k,
+    diferencia   = round(Y_k - Y_global, 2),       # Y_k - Y_barra
+    contribucion = round(n_k * diferencia^2, 2)    # n_k * (Y_k - Y_barra)^2
+  )
+contrib
+```
+
+```{r}
+SS_between <- sum(contrib$contribucion)
+# df_between = K - 1: tenemos K grupos, pero perdemos 1 grado de libertad
+# porque la media global (Y_barra) esta fijada por los datos
+df_between <- K - 1
+
+print(paste("SS_between =", round(SS_between, 2)))
+print(paste("df_between = K - 1 =", K, "- 1 =", df_between))
+```
+
+## Paso 2: SS~within~ (noise)
+
+¿Cuánto varían las observaciones **dentro de cada grupo**? Esta es la
+varianza **no explicada** (ruido).
+
+![](img/within_variation.png){width=55%}
+
+$$SS_{within} = \sum_{k=1}^{K} \sum_{i=1}^{n_k}(Y_{ik} - \bar{Y}_k)^2$$
+
+Donde:
+
+- $Y_{ik}$ — la observación $i$ del grupo $k$
+- $\bar{Y}_k$ — la media del grupo $k$
+- Sumamos las diferencias al cuadrado **dentro** de cada grupo, y luego sumamos los grupos
+
+```{r}
+# para cada observacion, calcular su desviacion de la media del grupo
+ss_por_grupo <- datos |>
+  group_by(fertilizante) |>
+  mutate(
+    Y_k        = round(mean(altura), 2),          # media del grupo k
+    diferencia = round(altura - Y_k, 2),           # Y_ik - Y_k
+    cuadrado   = round(diferencia^2, 2)            # (Y_ik - Y_k)^2
+  ) |>
+  ungroup()
+ss_por_grupo
+```
+
+```{r}
+# sumar los cuadrados dentro de cada grupo por separado
+ss_resumen <- ss_por_grupo |>
+  group_by(fertilizante) |>
+  summarise(
+    SS_grupo = sum(cuadrado),
+    .groups = "drop"
+  )
+ss_resumen
+```
+
+```{r}
+# SS_within = suma de los SS de cada grupo
+SS_within <- sum(ss_resumen$SS_grupo)
+# df_within = N - K: perdemos un grado de libertad por cada grupo
+# porque estimamos una media (Y_k) dentro de cada grupo
+df_within <- N - K
+
+print(paste("SS_within =", round(SS_within, 2)))
+print(paste("df_within = N - K =", N, "-", K, "=", df_within))
+```
+
+:::
+
+```{r}
+# SS_total se deriva de los dos componentes (no necesitamos calcularlo por separado)
+SS_total <- SS_between + SS_within
+df_total <- N - 1
+print(paste("SS_total = SS_between + SS_within =", round(SS_total, 2)))
+```
+
+## Visualizar la descomposición de varianza
+
+```{r}
+#| code-fold: true
+#| fig-width: 8
+#| fig-height: 5
+# barplot() crea un grafico de barras
+# text() añade texto encima de las barras
+barplot(c(SS_between, SS_within),
+        names.arg = c("Entre fertilizantes\n(explicada)",
+                       "Dentro fertilizantes\n(no explicada)"),
+        main = "Descomposicion de varianza",
+        ylab = "Suma de cuadrados",
+        col = c("steelblue", "coral"))
+text(0.7, SS_between / 2, round(SS_between, 1), cex = 1.5, col = "white", font = 2)
+text(1.9, SS_within / 2, round(SS_within, 1), cex = 1.5, col = "white", font = 2)
+```
+
+## Paso 5: cuadrados medios (Mean Squares)
+
+$$MS_{between} = \frac{SS_{between}}{df_{between}} \qquad MS_{within} = \frac{SS_{within}}{df_{within}}$$
+
+```{r}
+MS_between <- SS_between / df_between
+MS_within  <- SS_within  / df_within
+
+print(paste("MS_between =", round(MS_between, 2)))
+print(paste("MS_within =", round(MS_within, 2)))
+```
+
+## Paso 6: estadístico F
+
+$$F = \frac{MS_{between}}{MS_{within}}$$
+
+```{r}
+F_obs <- MS_between / MS_within
+print(paste("F =", round(F_obs, 2)))
+print(paste("Interpretacion: la varianza entre fertilizantes es",
+            round(F_obs, 1), "veces mayor que la varianza dentro de cada fertilizante."))
+```
+
+## Paso 7: p-valor
+
+```{r}
+# pf() calcula la probabilidad acumulada de la distribucion F
+# 1 - pf() nos da la probabilidad en la cola derecha (= p-valor)
+p_valor <- 1 - pf(F_obs, df1 = df_between, df2 = df_within)
+print(paste("p-valor =", round(p_valor, 5)))
+```
+
+## Visualizar el estadístico F
+
+```{r}
+#| code-fold: true
+#| fig-width: 10
+#| fig-height: 5
+# crear secuencia de valores F para dibujar la curva
+# length.out = 500 genera 500 puntos equidistantes
+x_seq <- seq(0, max(20, F_obs + 5), length.out = 500)
+# df() calcula la densidad de la distribucion F
+y_seq <- df(x_seq, df1 = df_between, df2 = df_within)
+
+# plot() dibuja la curva de la distribucion F bajo H0
+plot(x_seq, y_seq, type = "l", lwd = 2,
+     xlab = "F", ylab = "Densidad",
+     main = paste0("Distribucion F(", df_between, ", ", df_within,
+                    ") bajo H0"))
+
+# polygon() rellena un area coloreada (aqui: la zona del p-valor)
+# rgb(1, 0, 0, 0.3) = rojo con 30% de transparencia
+idx <- x_seq >= F_obs
+polygon(c(x_seq[idx], rev(x_seq[idx])),
+        c(y_seq[idx], rep(0, sum(idx))),
+        col = rgb(1, 0, 0, 0.3), border = NA)
+
+# qf() calcula el valor critico de F para alpha = 0.05
+f_crit <- qf(0.95, df1 = df_between, df2 = df_within)
+
+# linea vertical del valor critico (p = 0.05)
+# lty = 3 es linea punteada
+abline(v = f_crit, col = "darkred", lwd = 1, lty = 3)
+text(f_crit + 0.3, max(y_seq) * 0.8,
+     paste0("F critico = ", round(f_crit, 2)),
+     col = "darkred", cex = 0.9)
+
+# abline(v = ...) dibuja una linea vertical en el F observado
+# lty = 2 es linea discontinua
+abline(v = F_obs, col = "red", lwd = 2, lty = 2)
+# text() añade texto en las coordenadas indicadas
+# font = 2 es negrita
+text(F_obs + 1, max(y_seq) * 0.5,
+     paste0("F = ", round(F_obs, 2), "\np = ", round(p_valor, 4)),
+     col = "red", adj = 0, font = 2)
+```
+
+## Paso 8: calculamos con R
+
+```{r}
+# verificar con aov()
+modelo <- aov(altura ~ fertilizante, data = datos)
+summary(modelo)
+```
+
+
+# Tamaño del efecto: $\eta^2$ y Cohen's f
+
+::: {.panel-tabset}
+
+## $\eta^2$ (eta cuadrado)
+
+Proporción de varianza total explicada por los grupos:
+
+$$\eta^2 = \frac{SS_{between}}{SS_{total}}$$
+
+Donde:
+
+- $SS_{between}$ — varianza explicada por los grupos
+- $SS_{total}$ — varianza total
+- $\eta^2$ va de 0 (los grupos no explican nada) a 1 (explican toda la varianza)
+
+```{r}
+eta_sq <- SS_between / SS_total
+print(paste("eta^2 =", round(eta_sq, 3)))
+```
+
+Interpretacion: **`r round(eta_sq * 100, 1)`%** de la varianza en altura se explica por el fertilizante.
+
+## Cohen's f
+
+$$f = \sqrt{\frac{\eta^2}{1 - \eta^2}}$$
+
+Donde $\eta^2$ es el eta cuadrado que acabamos de calcular. Cohen's f transforma
+la proporción de varianza en una escala más intuitiva para comparar tamaños de efecto.
+
+```{r}
+cohens_f_manual <- sqrt(eta_sq / (1 - eta_sq))
+print(paste("Cohen's f =", round(cohens_f_manual, 3)))
+```
+
+| f | Interpretación |
+|---|---|
+| 0.10 | Efecto pequeno |
+| 0.25 | Efecto mediano |
+| 0.40 | Efecto grande |
+
+## Verificar con `effectsize`
+
+```{r}
+eta_squared(model = modelo)
+cohens_f(model = modelo)
+```
+
+## Variantes de $\eta^2$
+
+::: {.callout-note}
+## Variantes de $\eta^2$ que puedes encontrar en los outputs
+
+- **$\eta^2$** (eta cuadrado) — lo que calculamos aquí: $SS_{between} / SS_{total}$. Proporción de varianza total explicada. Sencillo, pero puede sobreestimar el efecto en diseños con múltiples factores.
+
+- **$\eta^2_p$** (eta cuadrado **parcial**, *partial eta squared*) — $SS_{efecto} / (SS_{efecto} + SS_{error})$. En diseños con múltiples factores (p. ej., fertilizante × riego), el denominador **no incluye** la varianza explicada por los otros factores — solo el efecto que nos interesa y el error. Es lo que reportan por defecto `afex`, SPSS y muchos paquetes de R. En un ANOVA de un solo factor, $\eta^2_p = \eta^2$.
+
+- **$\eta^2_G$** (eta cuadrado **generalizado**, *generalized eta squared*, GES) — una versión que es comparable entre diseños diferentes (entre-sujetos, intra-sujetos, mixtos). Recomendado por Bakeman (2005) y Olejnik & Algina (2003) para reportar en artículos.
+
+En un ANOVA de **un solo factor** (como el nuestro), las tres medidas coinciden. Las diferencias aparecen en diseños factoriales o de medidas repetidas.
+:::
+
+:::
+
+# Comparaciones post-hoc
+
+El ANOVA nos dice que **al menos un grupo difiere**, pero no **cuál**.
+Para eso usamos comparaciones post-hoc:
+
+::: {.panel-tabset}
+
+## Tukey HSD
+
+```{r}
+TukeyHSD(x = modelo)
+```
+
+## `emmeans`
+
+```{r}
+library(emmeans)
+
+# medias marginales estimadas (estimated marginal means)
+emm <- emmeans(object = modelo, specs = ~ fertilizante)
+emm
+
+# comparaciones por pares
+# pairs() aplica automáticamente la corrección de Tukey para comparaciones múltiples
+# esto controla el error tipo I: sin corrección, al hacer 3 comparaciones
+# (A-B, A-C, B-C) la probabilidad de al menos un falso positivo sube
+pairs(x = emm)
+
+# si queremos ver sin corrección (no recomendado):
+# pairs(emm, adjust = "none")
+# otras opciones: adjust = "bonferroni", adjust = "holm"
+```
+
+::: {.callout-tip}
+`pairs()` aplica la **corrección de Tukey** por defecto, que ajusta los
+p-valores para el número de comparaciones realizadas. Esto es importante
+porque al hacer múltiples comparaciones aumenta el riesgo de falsos positivos
+(error tipo I).
+:::
+
+:::
+
+::: {.callout-note}
+El fertilizante B produce plantas significativamente más altas que A y C.
+No hay diferencia significativa entre A y C.
+:::
+
+# Supuestos del ANOVA
+
+Como cualquier test estadístico, el ANOVA se basa en algunos supuestos
+sobre los datos. Hay **tres supuestos clave**:
+
+::: {.callout-important}
+## Los tres supuestos
+
+1. **Normalidad** — los *residuos* ($\epsilon_{ik}$) se distribuyen normalmente.
+   No es necesario que los datos brutos sean normales, sino los residuos del
+   modelo.
+
+2. **Homogeneidad de varianzas** (homocedasticidad) — la varianza poblacional
+   ($\sigma^2$) es la misma para todos los grupos. Es decir, no permitimos que
+   cada grupo tenga su propia varianza $\sigma_k^2$; asumimos una $\sigma^2$ común.
+
+3. **Independencia** — los residuos son independientes entre sí. Conocer un
+   residuo no nos dice nada sobre otro. Este supuesto se garantiza con el
+   **diseño experimental** (aleatorización), no con un test estadístico.
+:::
+
+::: {.panel-tabset}
+
+## Normalidad
+
+Comprobamos la normalidad de los **residuos** del modelo, no de los datos
+brutos. Dos herramientas:
+
+### QQ plot (visual)
+
+Un QQ plot compara los cuantiles de nuestros residuos con los cuantiles
+teóricos de una distribución normal. Si los puntos caen sobre la diagonal,
+los residuos son aproximadamente normales.
+
+```{r}
+# extraer los residuos del modelo
+residuos <- residuals(modelo)
+
+# QQ plot
+qqnorm(residuos, main = "QQ plot de los residuos")
+qqline(residuos, col = "red", lwd = 2)
+```
+
+::: {.callout-tip}
+**Cómo leer un QQ plot:**
+
+- Puntos sobre la línea = normalidad OK
+- Curvatura en los extremos = colas pesadas (leptocúrtica) o ligeras (platicúrtica)
+- Curvatura sistemática = asimetría (skewness)
+:::
+
+### Shapiro-Wilk (formal)
+
+```{r}
+# test de Shapiro-Wilk sobre los residuos
+shapiro.test(x = residuos)
+```
+
+::: {.callout-note}
+Si $p > 0.05$, **no rechazamos** la hipótesis nula de normalidad. Esto no
+"demuestra" que los datos sean normales — sólo que no tenemos evidencia
+suficiente para rechazar la normalidad.
+
+**Ojo:** con muestras grandes el Shapiro-Wilk detecta desviaciones triviales.
+Por eso siempre conviene mirar el QQ plot además del test.
+:::
+
+## Homogeneidad de varianzas
+
+El supuesto de homocedasticidad dice que $\sigma_1^2 = \sigma_2^2 = \sigma_3^2$.
+Lo comprobamos con el **test de Levene**:
+
+```{r}
+# test de Levene (del paquete car)
+car::leveneTest(y = altura ~ fertilizante, data = datos)
+```
+
+::: {.callout-note}
+Si $p > 0.05$, **no rechazamos** la igualdad de varianzas — el supuesto se
+cumple razonablemente.
+
+Si se viola este supuesto, una alternativa es el **Welch ANOVA**
+(`oneway.test()`), que no asume varianzas iguales:
+
+```r
+oneway.test(altura ~ fertilizante, data = datos, var.equal = FALSE)
+```
+:::
+
+## Independencia
+
+El supuesto de independencia **no se comprueba con un test estadístico**.
+Se garantiza con el **diseño del estudio**:
+
+- **Aleatorización** en la asignación a grupos
+- Cada observación proviene de un **participante distinto**
+- No hay relación entre los residuos (e.g., no son medidas repetidas del mismo sujeto)
+
+::: {.callout-warning}
+Si las observaciones **no son independientes** (e.g., medidas repetidas,
+datos agrupados por escuela/hospital), necesitamos un modelo diferente:
+**ANOVA de medidas repetidas** o **modelos mixtos**.
+:::
+
+:::
+
+# ¿Cómo reportar los resultados?
+
+```{r}
+# resumen del modelo
+summary(modelo)
+```
+
+```{r}
+# report::report() genera un parrafo de resultados listo para copiar en un articulo
+library(report)
+report(x = modelo)
+```
+
+::: {.callout-tip}
+`report::report()` genera automáticamente un párrafo de resultados en
+formato APA — con F, df, p y tamaño del efecto. Ideal para copiar
+directamente en el artículo.
+:::
+
+# Más allá del ANOVA de un factor
+
+Este documento cubrio el ANOVA de **un factor** (one-way). En el curso
+también veremos:
+
+| Diseño | Descripción | Ejemplo |
+|---|---|---|
+| **Medidas repetidas** | Mismo sujeto medido varias veces | Pre/post tratamiento |
+| **Factorial** | Dos o más factores cruzados | Grupo x sexo |
+| **Mixto** | Factores entre- y intra-sujetos | Grupo (entre) x tiempo (intra) |
+
+Estos se cubren en las presentaciones del **Dia 4**.
+
+# Conexión con la regresión lineal
+
+El ANOVA es un **caso particular** de la regresión lineal, donde los
+predictores son categóricos:
+
+```{r}
+# el mismo análisis con lm()
+modelo_lm <- lm(altura ~ fertilizante, data = datos)
+summary(modelo_lm)
+```
+
+```{r}
+# el estadístico F y p-valor son idénticos
+print(paste("F de aov():", round(summary(modelo)[[1]]$`F value`[1], 4)))
+print(paste("F de lm(): ", round(summary(modelo_lm)$fstatistic[1], 4)))
+```
+
+::: {.callout-note}
+`aov()` y `lm()` dan exactamente el **mismo resultado**. ANOVA no es un
+test diferente a la regresión — es la misma herramienta matemática con
+predictores categóricos.
+:::
