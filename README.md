@@ -243,9 +243,3 @@ Los materiales se publican de forma progresiva para que los estudiantes no vean 
 ## Financiación
 
 Esta actividad es parte de la ayuda CEX2023-001312-M, financiada por MICIU/AEI/10.13039/501100011033 y ayuda UCE-PP2023-11 financiada por Universidad de Granada.
-
----
-
-## Licencia
-
-Materiales creados para uso docente en el programa María de Maeztu (MdM), CIMCYC, Universidad de Granada.
