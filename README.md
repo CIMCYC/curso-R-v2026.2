@@ -118,8 +118,10 @@ Los archivos `.html` se abren directamente en el navegador (doble clic) y no nec
 En `exercises/scripts/`:
 
 - `04_day4_bloque1_student.qmd`: el código de las diapositivas del bloque 1 (ggplot2), para ir ejecutándolo en clase, con el Ejercicio 1 al final
+- `04_day4_bloque1_solutions.qmd`: el mismo documento con el Ejercicio 1 resuelto
 - `04_day4_bloque2_student.qmd`: el esqueleto del informe del ensayo clínico (Ejercicio 3, final), con las instrucciones de cada apartado en el propio documento. Se escribe en inglés y se renderiza a HTML y a Word
-- `04_day4_bloque2_solutions.html` y `04_day4_bloque2_solutions.docx`: el informe terminado, el resultado a reproducir (el `.qmd` de la solución se publica después de la sesión)
+- `04_day4_bloque2_solutions.html` y `04_day4_bloque2_solutions.docx`: el informe terminado, el resultado a reproducir
+- `04_day4_bloque2_solutions.qmd`: el código fuente de ese informe
 - `references.bib` y `apa.csl`: la bibliografía del informe y el estilo de citas APA
 
 En `exercises/data/raw_data/`, `data_clinical_trial_replication.csv` es una "replicación" del ensayo con otros pacientes y otros resultados: sirve para ver cómo el informe se actualiza solo al cambiar el fichero de datos.
