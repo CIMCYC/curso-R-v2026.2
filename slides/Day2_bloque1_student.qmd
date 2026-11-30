@@ -1,0 +1,756 @@
+---
+title: "Introducción a la programación y análisis de datos en R"
+subtitle: "Día 2 · Bloque 1 — Tidyverse, el pipe, organizar proyectos, select() y filter()"
+author:
+  - name: "Filip Andras"
+    affiliations:
+      - name: "CIMCYC — Universidad de Granada"
+date: "2026-10-16"
+date-format: "D MMMM YYYY"
+lang: es
+format:
+  revealjs:
+    theme: [simple, custom.scss]
+    slide-number: "c/t"
+    width: 1600
+    height: 900
+    margin: 0.1
+    center: false
+    controls: true
+    transition: none
+    background-transition: none
+    code-overflow: wrap
+    code-fold: false
+    highlight-style: a11y-light
+    scrollable: true
+    footer: "Día 2 · Bloque 1 · Filip Andras · CIMCYC, Universidad de Granada"
+    include-after-body: [title_logos.html, row_fragments.html, breadcrumb.html, verb_highlight.html]
+    chalkboard: false
+    embed-resources: true
+execute:
+  echo: true
+  eval: true
+  warning: false
+  message: false
+# Student version of the deck: the solution slides of the exercises are removed.
+---
+
+
+```{r}
+#| echo: false
+#| eval: true
+
+# cargar tidyverse silenciosamente para todos los chunks
+library(tidyverse)
+library(here)   # rutas desde la raiz del proyecto
+options(scipen = 999)
+data_trial <- read_csv(here("data", "raw_data", "data_clinical_trial.csv"))
+# GAD data from the last Day 1 exercise (used on the 'R base vs. tidyverse' slide)
+gad <- read_csv(here("data", "raw_data", "data_gad.csv"), na = c("N/A", "NA"))
+```
+
+## Mapa del día 2 {.mapa-dia .current-b1}
+
+{{< include _mapa_dia2.qmd >}}
+
+## Hoy: procesamiento de datos
+
+::::: columns
+::: {.column width="50%"}
+**Día 1**
+
+- R básico
+- Fundamentos del lenguaje
+
+![](img/Rlogo.png){.nostretch fig-align="center" height="260px"}
+:::
+
+::: {.column width="50%"}
+**Día 2**
+
+- Trabajaremos con **datos reales**
+- El **tidyverse**: una colección de paquetes que trabajan juntos
+
+![](img/tidyverse_packages.png){.nostretch fig-align="center" height="260px"}
+:::
+:::::
+
+## R base vs. tidyverse: el mismo análisis {.smaller}
+
+El último ejercicio del día 1 (Ejercicio 11, datos `data_gad.csv`): la **mejora media por grupo**.
+
+::::: columns
+::: {.column width="50%"}
+**R base** (lo que hicimos el día 1)
+
+```{r}
+gad$mejora <- gad$gad_pre - gad$gad_post
+```
+
+```{r}
+mean(gad$mejora[gad$group == "CBT"],
+     na.rm = TRUE)
+```
+
+```{r}
+mean(gad$mejora[gad$group == "lista_espera"],
+     na.rm = TRUE)
+```
+:::
+
+::: {.column width="50%"}
+**tidyverse** (lo que aprenderemos hoy)
+
+```{r}
+gad |>
+  mutate(mejora = gad_pre - gad_post) |>
+  group_by(group) |>
+  summarise(
+    mejora_media = mean(mejora, na.rm = TRUE)
+  )
+```
+:::
+:::::
+
+. . .
+
+Mismo resultado. El tidyverse se lee **de arriba abajo, paso a paso**, y no hay que repetir el nombre de los datos ni de cada grupo.
+
+## Objetivos del día de hoy
+
+Al final del día serás capaz de:
+
+::::: {.incremental}
+- **Importar** datos desde CSV y Excel a R
+- **Explorar** la estructura de un dataset (`glimpse()`, `summary()`)
+
+::: {.nuevo-hoy}
+- **Transformar** datos con `dplyr`: `select()`, `filter()`, `mutate()`, `summarise()`
+- **Agrupar** datos con `group_by()` para calcular estadísticos por grupo
+- **Combinar** tablas con `left_join()` y otras funciones de unión
+- **Exportar** resultados a CSV
+:::
+:::::
+
+## Objetivo del día: pipeline de preprocesamiento completo
+
+Al final del día, seréis capaces de escribir un pipeline como este:
+
+```r
+datos |>
+  filter(group != "control") |>          # filtrar filas
+  mutate(mejora = anxiety_pre - anxiety_post) |>  # crear variable
+  group_by(group) |>                     # agrupar por grupo
+  summarise(                             # resumir
+    media_mejora = mean(mejora),
+    dt_mejora    = sd(mejora),
+    n            = n()
+  ) |>
+  write_csv(here("output", "resumen_por_grupo.csv"))  # exportar
+```
+
+# ¿Qué es el tidyverse? {.section-slide background-color="#43464B"}
+
+## ¿Qué es el tidyverse?
+
+::::: columns
+::: {.column width="70%"}
+El **tidyverse** es una colección de paquetes de R diseñados para la ciencia de datos.
+
+::: {.fragment}
+
+::: {.incremental}
+- Desarrollado por Hadley Wickham y el equipo de Posit (antes RStudio)
+- Todos comparten una **filosofía** y **gramática** consistente
+- Paquetes principales: `dplyr`, `tidyr`, `readr`, `ggplot2`, `stringr`, `purrr`, `forcats`, `tibble`
+:::
+:::
+:::
+
+::: {.column width="30%"}
+![](img/tidyverse_hex.png){width="80%"}
+:::
+:::::
+
+## Los paquetes del tidyverse
+
+{{< include _tidyverse_hexes.qmd >}}
+
+::: {style="font-size: 0.75em; margin-top: 0.2em; text-align: center;"}
+Cada nombre de paquete es un **enlace a su chuleta oficial** (*cheatsheet*). `tibble` no tiene chuleta: enlaza a su web.
+:::
+
+# Conceptos básicos (1/2): datos tidy {.section-slide background-color="#43464B"}
+
+## ¿Qué son los datos "tidy"? Las tres reglas
+
+![](img/tidy_rules_r4ds.png){fig-align="center" width="68%"}
+
+:::::: {.columns .incremental style="text-align: center; margin-top: -0.4em;"}
+::: {.column width="33%"}
+Cada **columna** es una variable
+:::
+::: {.column width="34%"}
+Cada **fila** es una observación
+:::
+::: {.column width="33%"}
+Cada **celda** contiene un solo valor
+:::
+::::::
+
+::: {style="font-size: 0.45em; text-align: center; color: #999;"}
+Fuente: Wickham, Cetinkaya-Rundel & Grolemund (2023). *R for Data Science*, 2nd ed.
+:::
+
+## Datos NO tidy — ejemplos reales {.smaller}
+
+:::: columns
+::: {.column width="56%"}
+![](img/not_tidy1.png){.framed width="100%"}
+:::
+::: {.column width="44%"}
+::: {.incremental}
+- **Resultados mezclados con datos**: la media "de ambos días" está calculada a mano dentro de la tabla
+- **Columnas sin nombre** y **dos tablas en la misma hoja** (a la derecha empieza otra)
+- El **grupo** solo aparece en una fila de cada par, y el **color** guarda información
+- Tiempos guardados como **texto** (`04:39,8`)
+:::
+:::
+::::
+
+:::: columns
+::: {.column width="56%"}
+![](img/not_tidy2.png){.framed width="100%"}
+:::
+::: {.column width="44%"}
+::: {.incremental}
+- **Encabezados en dos niveles** y **celdas combinadas** (`PROLEXIA-post`, `PECO`)
+- **Información dentro del nombre**: `MÉTODO/tradic=1/Inventa=2`; prueba, momento y medida en `Prolex-POST-RAN-OB-T-pd`
+- **Color** como variable
+:::
+:::
+::::
+
+## ¿Cómo estáis preprocesando vuestros datos?
+
+. . .
+
+¿En Excel? ¿Manualmente? ¿Copiando y pegando?
+
+. . .
+
+::: {.callout-important}
+## Recordatorio: ¿por qué hacerlo en R?
+
+::: {.incremental}
+- **Transparencia** — cada paso queda documentado en el código
+- **Reproducibilidad** — cualquiera puede repetir exactamente lo que hiciste
+- **Fácil de retomar** — vuelves al proyecto 6 meses después y entiendes qué hiciste
+- **Ir atrás** — ¿te equivocaste? Cambias una línea y re-ejecutas todo
+- **Un lenguaje común** — los "verbos" de tidyverse son los mismos en todo el mundo
+- **Reutilizable** — el mismo pipeline se aplica fácilmente a datos futuros
+- Hoy aprenderemos ese lenguaje: `select()`, `filter()`, `mutate()`, `summarise()`...
+:::
+:::
+
+## Datos tidy: consejos prácticos
+
+:::: {style="font-size: 1.35em; margin-top: 0.6em;"}
+::: {.callout-tip}
+## Limpiar datos lleva tiempo
+Si pasas el 80% del tiempo limpiando datos, **no estás solo**. Es normal. El tidyverse hace que ese proceso sea más eficiente.
+:::
+
+::: {.callout-note}
+## Formato recomendado: CSV
+Guardad vuestros datos en **CSV** (valores separados por comas), no en Excel con múltiples hojas. Un CSV es texto plano, legible por cualquier programa, y evita problemas con formatos, macros o celdas combinadas.
+:::
+::::
+
+# Conceptos básicos (2/2): El pipe {.section-slide background-color="#43464B"}
+
+## El problema de R base: código anidado
+
+Cuando encadenamos funciones, el código se vuelve difícil de leer:
+
+```{r}
+# anidado: hay que leer de dentro hacia fuera
+round(mean(c(1.5, 2.3, 3.7, 4.1)), 1)
+```
+
+. . .
+
+¿Qué se ejecuta primero? ¿`round()`? ¿`mean()`? ¿`c()`?
+
+Hay que leer **de dentro hacia fuera** --- poco natural.
+
+## Tidyverse: la solución — el pipe `|>`
+
+::::: columns
+::: {.column width="70%"}
+El pipe `|>` pasa el resultado de la izquierda como **primer argumento** de la función de la derecha.
+
+::: {.fragment}
+
+```{r}
+# con pipe: se lee de izquierda a derecha
+c(1.5, 2.3, 3.7, 4.1) |>
+  mean() |>
+  round(1)
+```
+
+:::
+::: {.fragment}
+
+Es como leer una **receta de cocina**:
+
+toma los ingredientes → mezcla → hornea → sirve
+
+:::
+::: {.fragment}
+
+...y no `sirve(hornea(mezcla(ingredientes)))`
+:::
+:::
+
+::: {.column width="30%"}
+![](img/pipe_magrittr.png){width="80%"}
+:::
+:::::
+
+## Dos versiones del pipe
+
+::::: columns
+::: {.column style="width: 50%;"}
+**`%>%` (magrittr)**
+
+- Del paquete `magrittr` (incluido en tidyverse)
+- Disponible desde R 3.x
+:::
+
+::: {.column style="width: 50%;"}
+**`|>` (nativo)**
+
+- Incorporado en R base
+- Disponible desde **R 4.1** (2021)
+:::
+:::::
+
+:::::: {.fragment}
+::::: columns
+::: {.column style="width: 52%; padding-top: 0.5em;"}
+Ambos hacen lo mismo en la mayoría de casos. Nosotros usaremos **`|>`** porque es el estándar moderno y no requiere cargar ningún paquete extra.
+
+Ya lo activamos el día 1 (*Tools > Global Options > Code > Editing*): el atajo **`Ctrl/Cmd + Shift + M`** inserta `|>`.
+:::
+
+::: {.column style="width: 48%;"}
+![](img/the_pipe.png){width="100%"}
+:::
+:::::
+::::::
+
+## Ejercicio 1 — abrir el proyecto {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 5 minutos
+:::
+
+::: {.incremental .steps}
+1. Abre RStudio con doble clic en `exercises/exercises.Rproj`
+2. Abre el script `scripts/02_day2_exercises_student.R`
+3. Comprueba la raíz con `here()`: ¿es tu carpeta `exercises/`?
+:::
+
+Recordatorio (lo vimos el día 1):
+
+::: {.buena-practica}
+Abre siempre RStudio con doble clic en `exercises.Rproj`, nunca el script suelto, y construye las rutas con `here()`. Así el script funciona en cualquier ordenador.
+:::
+
+:::: {style="font-size: 1.2em; margin-top: 0.6em;"}
+::: {.callout-caution}
+## `data/raw_data/` es de solo lectura
+Los archivos originales nunca se modifican. Si necesitas limpiar o transformar, guarda el resultado en `data/processed_data/`.
+
+Así siempre puedes volver al punto de partida.
+:::
+::::
+
+## Ejercicio 2 — convertir código anidado a pipe {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 5 minutos
+:::
+
+Reescribe estos fragmentos usando el pipe `|>`:
+
+1. `round(mean(c(12, 18, 7, 25, 14)), 1)`
+2. `sqrt(sum(c(1, 4, 9, 16)))`
+3. `length(unique(c("a", "b", "a", "c", "b", "a")))`
+
+# Importar datos {.section-slide background-color="#43464B"}
+
+## El dataset: ensayo clínico de salud mental
+
+::::: columns
+::: {.column width="60%"}
+Registro ficticio de **300 pacientes** de un ensayo clínico aleatorizado en tres clínicas de Andalucía.
+
+::: {.fragment}
+
+::: {.incremental}
+- **Grupos:** CBT (terapia cognitivo-conductual, TCC; n=100), farmacológico (n=100), control/lista de espera (n=100)
+- **Variables clave:** ansiedad ([GAD-7](https://doi.org/10.1001/archinte.166.10.1092), 0-21) y depresión ([PHQ-9](https://doi.org/10.1046/j.1525-1497.2001.016009606.x), 0-27) pre y post tratamiento, bienestar ([WHO-5](https://doi.org/10.1159/000376585), 0-100), edad, sexo, número de sesiones
+- **Clínicas:** Granada, Sevilla, Málaga
+- **Fuente:** datos simulados con fines docentes
+:::
+:::
+:::
+
+::: {.column width="40%"}
+::: {.callout-note}
+## ¿Por qué este dataset?
+¿Es el tratamiento CBT más efectivo que el farmacológico? ¿Varía según la clínica o la ciudad?
+:::
+:::
+:::::
+
+## Ejercicio 3 — cargar `data_clinical_trial` y `data_sites` {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 5 minutos
+:::
+
+::: {.incremental .steps}
+1. Carga el ensayo: `data_trial <- read_csv(here("data", "raw_data", "data_clinical_trial.csv"))`
+2. Explóralo: `glimpse(data_trial)`, `head(data_trial)`, `View(data_trial)`
+3. Carga `data_sites.csv` con `read_csv()` y `here()` (está en `data/raw_data/`)
+4. Guárdalo en un objeto llamado `sites`
+5. Explora con `glimpse(sites)` — ¿cuántas filas y columnas tiene?
+6. Usa `View(sites)` para ver los datos visualmente (alternativamente, haz clic en los datos en el panel **Environment**)
+:::
+
+## Importar un CSV con `readr::read_csv()`
+
+```{r}
+# cargar el dataset del ensayo clinico
+# en el ejercicio: data/raw_data/data_clinical_trial.csv
+data_trial <- readr::read_csv(
+  here("data", "raw_data", "data_clinical_trial.csv")
+)
+```
+
+. . .
+
+`readr::read_csv()` es más rápida y consistente que `read.csv()` de R base.
+
+
+## Explorar los datos {.smaller .code-tall}
+
+```{r}
+# vista compacta de la estructura del dataset
+glimpse(data_trial)
+```
+
+## Explorar los datos: `head()` {.smaller}
+
+```{r}
+# mostrar las primeras 6 filas
+head(data_trial)
+```
+
+## Explorar los datos: `table()`
+
+```{r}
+# tabla de frecuencias por grupo de tratamiento
+table(data_trial$group)
+```
+
+# Los verbos de dplyr {.section-slide background-color="#43464B"}
+
+## El paquete de este bloque: `dplyr` {.tv-focus .focus-dplyr}
+
+{{< include _tidyverse_hexes.qmd >}}
+
+::: {style="font-size: 0.75em; margin-top: 0.2em; text-align: center;"}
+Haz clic en `dplyr` para abrir su chuleta oficial (*cheatsheet*).
+:::
+
+## Los verbos principales de dplyr
+
+Los 6 verbos clave de `dplyr` para manipular datos:
+
+:::: columns
+::: {.column width="62%"}
+
+| Verbo | Acción |
+|-------|--------|
+| `select()` | Elegir **columnas** |
+| `filter()` | Elegir **filas** por condición |
+| `arrange()` | **Ordenar** filas |
+| `mutate()` | **Crear** o modificar columnas |
+| `group_by()` | **Agrupar** filas |
+| `summarise()` | **Resumir** por grupo |
+
+:::
+
+::: {.column style="width: 38%; text-align: center;"}
+![](img/dplyr_hex.png){.nostretch height="190px"}
+
+::: {style="font-size: 0.7em;"}
+Chuleta oficial: [Data transformation with dplyr](https://rstudio.github.io/cheatsheets/html/data-transformation.html) ([PDF](https://rstudio.github.io/cheatsheets/data-transformation.pdf))
+:::
+:::
+::::
+
+. . .
+
+Todos siguen la misma estructura: `resultado <- datos |> verbo(argumentos)`
+
+## Guardar el resultado en un objeto nuevo
+
+```r
+datos_seleccionados <- data_trial |>
+  select(patient_id, group, sex, anxiety_pre, anxiety_post)
+```
+
+. . .
+
+::: {.fn-diagram}
+<div class="fn-box fn-in"><div class="fn-label">objeto nuevo</div><code>datos_seleccionados</code></div>
+<div class="fn-arrow fn-assign"><code>&lt;-</code><span>guarda</span></div>
+<div class="fn-box fn-out"><div class="fn-label">resultado</div><code>data_trial |&gt; select(…)</code></div>
+:::
+
+. . .
+
+- `data_trial` **no cambia**: los verbos no modifican los datos originales.
+- El objeto nuevo aparece en el panel **Environment**.
+- Sin `<-`, el resultado solo se imprime en la consola y no se guarda.
+
+## `dplyr::select()` --- elegir columnas
+
+::: {.que-hacemos}
+Seleccionar columnas específicas
+:::
+
+```{r}
+datos_seleccionados <- data_trial |>
+  select(patient_id, group, sex, anxiety_pre, anxiety_post)
+head(datos_seleccionados)
+```
+
+## `select()` --- eliminar columnas {.smaller}
+
+::: {.que-hacemos}
+Eliminar las columnas que no necesitamos ahora
+:::
+
+```{r}
+datos_reducidos <- data_trial |>
+  select(-site_id, -wellbeing_pre)
+head(datos_reducidos)
+```
+
+## `select()` --- funciones auxiliares {.smaller}
+
+::: {.que-hacemos}
+Seleccionar las columnas que contienen `"anxiety"`
+:::
+
+```{r}
+datos_anxiety <- data_trial |>
+  select(patient_id, group, contains("anxiety"))
+head(datos_anxiety)
+```
+
+. . .
+
+Otras funciones auxiliares: `starts_with()`, `ends_with()`
+
+::: {.callout-tip}
+## ¿Cómo explorar las funciones?
+En RStudio, escribe `?select` en la consola para ver la documentación. También puedes buscar en la pestaña **Packages** del panel inferior derecho, o consultar la [cheatsheet de dplyr](https://rstudio.github.io/cheatsheets/data-transformation.pdf).
+:::
+
+## `dplyr::rename()` — renombrar columnas
+
+::: {.que-hacemos}
+Cambiar nombres: `nuevo = viejo`
+:::
+
+```{r}
+datos_renombrados <- data_trial |>
+  rename(grupo = group, edad = age) |>
+  select(patient_id, grupo, edad, anxiety_pre)
+head(datos_renombrados)
+```
+
+## `dplyr::relocate()` — reordenar columnas {.smaller}
+
+::: {.que-hacemos}
+Mover `anxiety_post` justo después de `patient_id`
+:::
+
+```{r}
+datos_reordenados <- data_trial |>
+  relocate(anxiety_post, .after = patient_id)
+head(datos_reordenados)
+```
+
+## `dplyr::relocate()` — argumento `.before` {.smaller}
+
+::: {.que-hacemos}
+Mover `wellbeing_pre` al principio
+:::
+
+```{r}
+datos_reordenados2 <- data_trial |>
+  relocate(wellbeing_pre, .before = patient_id)
+head(datos_reordenados2)
+```
+
+## Errores comunes — `rename()`
+
+```{r}
+#| error: true
+# error: typo en el nombre de la columna
+data_trial |>
+  relocate(ansiedad_post, .after = patient_id)
+```
+
+. . .
+
+**Solución:** revisa los nombres con `names(data_trial)` y asegúrate de usar `nuevo = viejo` en `rename()`.
+
+## Ejercicio 4 — `rename()` + `relocate()` {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 5 minutos
+:::
+
+Los nombres `rosenberg_pre` y `ucla_pre` no son muy intuitivos. Encadena estos pasos con `|>` sobre `data_trial`:
+
+::: {.incremental .steps}
+1. Renombra `rosenberg_pre` a `self_esteem_pre` y `rosenberg_post` a `self_esteem_post`
+2. Renombra `ucla_pre` a `loneliness_pre` y `ucla_post` a `loneliness_post`
+3. Mueve `n_sessions` justo después de `group`
+4. Guarda el resultado en `data_trial_renamed`
+:::
+
+## `dplyr::filter()` --- elegir filas {.smaller}
+
+::: {.que-hacemos}
+Filtrar los pacientes del grupo CBT
+:::
+
+```{r}
+datos_cbt <- data_trial |>
+  filter(group == "CBT")
+head(datos_cbt)
+```
+
+## `filter()` --- múltiples condiciones (AND)
+
+::: {.que-hacemos}
+Filtrar mujeres mayores de 60 en el grupo CBT
+:::
+
+```{r}
+mujeres_cbt_senior <- data_trial |>
+  filter(sex == "female", age > 60, group == "CBT")
+mujeres_cbt_senior
+```
+
+## `filter()` --- condiciones OR {.smaller}
+
+::: {.que-hacemos}
+Filtrar CBT **o** farmacológico (excluir control)
+:::
+
+```{r}
+datos_tratamiento <- data_trial |>
+  filter(group == "CBT" | group == "pharmacological")
+head(datos_tratamiento)
+```
+
+## `filter()` --- condiciones OR con `%in%` {.smaller}
+
+::: {.que-hacemos}
+Lo mismo con `%in%`: ¿está el valor de `group` **en** el conjunto `c("CBT", "pharmacological")`?
+:::
+
+```{r}
+datos_tratamiento <- data_trial |>
+  filter(group %in% c("CBT", "pharmacological"))
+head(datos_tratamiento)
+```
+
+## Operadores de comparación (repaso)
+
+| Operador | Significado | Ejemplo |
+|----------|-------------|---------|
+| `==` | Igual a | `group == "CBT"` |
+| `!=` | Distinto de | `group != "control"` |
+| `>`, `<` | Mayor / menor que | `anxiety_pre > 10` |
+| `>=`, `<=` | Mayor o igual / menor o igual | `age >= 40` |
+| `%in%` | Pertenece a un conjunto ("está en") | `group %in% c("CBT", "pharmacological")` |
+
+::: {.callout-tip}
+`%in%` se lee como "**está en**". Por ejemplo: `group %in% c("CBT", "pharmacological")` se lee como "group está en el conjunto CBT o pharmacological".
+:::
+
+## Combinar `select()` y `filter()` con el pipe
+
+```{r}
+# pipeline: filtrar grupo CBT, seleccionar columnas clave
+cbt_resumen <- data_trial |>
+  filter(group == "CBT") |>
+  select(patient_id, sex, age, anxiety_pre, anxiety_post)
+head(cbt_resumen)
+```
+
+
+## Ejercicio 5 — explorar y filtrar el ensayo {.exercise-slide .smaller}
+
+::: {.timer-box}
+Tiempo: 10 minutos
+:::
+
+Usando el dataset `data_trial`:
+
+::: {.incremental .steps}
+1. Usa `glimpse()` para ver la estructura del dataset
+2. ¿Cuántos pacientes hay en cada grupo? (usa `table()`)
+3. Filtra los pacientes del grupo **"pharmacological"** con `anxiety_pre` mayor que 10
+4. Del resultado anterior, selecciona solo las columnas `patient_id`, `sex`, `age`, `anxiety_pre` y `anxiety_post`
+5. **Guarda** el resultado en un objeto llamado `pharm_anxiety_alta`
+6. ¿Cuántas filas tiene el resultado? (usa `nrow()`)
+:::
+
+```{r}
+#| eval: false
+
+# 1. explorar los datos
+glimpse(# TU_CODIGO_AQUI)
+
+# 2. pacientes por grupo
+table(# TU_CODIGO_AQUI)
+
+# 3-5. filtrar, seleccionar y guardar
+pharm_anxiety_alta <- data_trial |>
+  filter(# TU_CODIGO_AQUI) |>
+  select(# TU_CODIGO_AQUI)
+```
+
+## Resumen del bloque 1
+
+::: {.rain .b1}
+<div class="rain-col"><div class="tile"><span>¿Qué es el tidyverse?</span></div><div class="rain-drops fragment"><code class="chip">library(tidyverse)</code><code class="chip">dplyr</code><code class="chip">tidyr</code><code class="chip">readr</code><code class="chip">ggplot2</code><code class="chip">tibble</code></div></div>
+<div class="rain-col"><div class="tile"><span>Datos tidy</span></div><div class="rain-drops fragment"><code class="chip">columna = variable</code><code class="chip">fila = observación</code><code class="chip">celda = valor</code><code class="chip">CSV</code></div></div>
+<div class="rain-col"><div class="tile"><span>El pipe <code>|&gt;</code></span></div><div class="rain-drops fragment"><code class="chip">|&gt;</code><code class="chip">%&gt;%</code><code class="chip">Ctrl+Shift+M</code></div></div>
+<div class="rain-col"><div class="tile"><span>Importar datos</span></div><div class="rain-drops fragment"><code class="chip">read_csv()</code><code class="chip">here()</code><code class="chip">glimpse()</code><code class="chip">head()</code><code class="chip">table()</code></div></div>
+<div class="rain-col"><div class="tile"><span>Los verbos de <code>dplyr</code></span></div><div class="rain-drops fragment"><code class="chip">select()</code><code class="chip">select(-col)</code><code class="chip">contains()</code><code class="chip">starts_with()</code><code class="chip">rename()</code><code class="chip">relocate()</code><code class="chip">filter()</code><code class="chip">==  !=  &gt;</code><code class="chip">&amp;  |</code><code class="chip">%in%</code></div></div>
+:::
+

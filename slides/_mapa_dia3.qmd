@@ -1,0 +1,10 @@
+<!-- Mapa del día 3: una fila por bloque horario, un tile por sección; <div class="ej"> marca dónde se hace cada ejercicio. Se incluye en cada deck del día
+     con  {{< include _mapa_dia3.qmd >}}  bajo un título con la clase .mapa-dia y .current-bN
+     (N = bloque actual), que resalta ese bloque y atenúa los demás.
+     Bloques: B1 = Day3_bloque1 (pivot + tip: descriptivos de golpe), B2 = Day3_bloque2 (la fórmula en R, correlación, t-test), B3 = Day3_bloque3 (Fisher y la lógica del F, ANOVA de una vía con aov_car(), Ej. 5 sobre el post, ANOVA mixto pre/post).
+     Numeración de ejercicios del día: B1 Ej. 1-2, B2 Ej. 3-4, B3 Ej. 5. -->
+::: {.mapa}
+<div class="mapa-row b1"><div class="mapa-label">Bloque 1<br><span>9:00 – 10:30</span></div><div class="tile"><span>Datos anchos y largos</span></div><div class="tile"><span>De ancho a largo: <code>pivot_longer()</code></span></div><div class="ej"><span>Ej. 1</span></div><div class="tile"><span>De largo a ancho: <code>pivot_wider()</code></span></div><div class="ej"><span>Ej. 2</span></div><div class="tile"><span>Tip: descriptivos de golpe</span></div></div>
+<div class="mapa-row b2"><div class="mapa-label">Bloque 2<br><span>11:00 – 12:30</span></div><div class="tile"><span>La fórmula en R: <code>VD ~ VI</code></span></div><div class="tile"><span>Correlación: <code>cor.test()</code></span></div><div class="ej"><span>Ej. 3</span></div><div class="tile"><span>Comparar dos grupos: <code>t.test()</code></span></div><div class="ej"><span>Ej. 4</span></div></div>
+<div class="mapa-row b3"><div class="mapa-label">Bloque 3<br><span>13:00 – 14:00 · 60'</span></div><div class="tile"><span>ANOVA: Fisher y la <em>F</em></span></div><div class="tile"><span>ANOVA de una vía: <code>aov_car()</code></span></div><div class="ej"><span>Ej. 5</span></div><div class="tile"><span>ANOVA mixto: interacción</span></div></div>
+:::

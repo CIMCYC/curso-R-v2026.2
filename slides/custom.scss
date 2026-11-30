@@ -1,0 +1,1224 @@
+/*-- scss:defaults --*/
+
+// -- Fonts (Efrain's exact choices) --
+@import url('https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;1,400&family=News+Cycle:wght@400;700&display=swap');
+
+$font-family-sans-serif: "Lato", sans-serif;
+$presentation-font-size-root: 40px;
+$presentation-line-height: 1.3;
+$presentation-heading-font: "News Cycle", sans-serif;
+$presentation-heading-color: #000;
+$presentation-heading-font-weight: 600;
+$presentation-heading-line-height: 1.2;
+$presentation-heading-letter-spacing: normal;
+$presentation-heading-text-transform: none;
+
+$presentation-h1-font-size: 2.5em;
+$presentation-h2-font-size: 1.75em;
+$presentation-h3-font-size: 1.3em;
+$presentation-h4-font-size: 1.0em;
+
+// -- Colors (Efrain's exact palette) --
+$body-bg: #ffffff;
+$body-color: #000;
+$link-color: #00008b;
+$link-color-hover: #0000be;
+$code-block-bg: #f1f3f5;
+$code-block-border-color: #dee2e6;
+$code-block-font-size: 0.75em;
+
+// -- Layout --
+$presentation-slide-text-align: left;
+$presentation-title-slide-text-align: left;
+$presentation-block-margin: 12px;
+
+// -- Callouts --
+$callout-color-note: #2E86AB;
+$callout-color-tip: #27AE60;
+$callout-color-warning: #F18F01;
+$callout-color-caution: #E74C3C;
+$callout-color-important: #A23B72;
+
+/*-- scss:rules --*/
+
+// =====================================================
+// HEADINGS — black h2 (Efrain style), orange h3
+// =====================================================
+.reveal h3 {
+  color: #F18F01;
+}
+
+// =====================================================
+// TEXT
+// =====================================================
+.reveal p, .reveal li {
+  font-size: 0.85em;
+  line-height: 1.4;
+}
+
+.reveal strong {
+  color: #2C3E50;
+}
+
+// =====================================================
+// FRAGMENT: grey-to-black transition effect
+// Usage: ::: {.incremental}  (items fade in then dim previous)
+// =====================================================
+.reveal .slides section .fragment.fade-in-then-semi-out.visible:not(.current-fragment) {
+  opacity: 0.35;
+}
+
+.reveal .slides section .fragment.fade-in-then-semi-out.visible.current-fragment {
+  opacity: 1;
+}
+
+// Custom class: items START visible but dimmed, then highlight on step
+// Usage: ::: {.incremental .dim-previous}
+.reveal .dim-previous li {
+  color: #b0b0b0;
+  transition: color 0.4s ease, opacity 0.4s ease;
+}
+
+.reveal .dim-previous li.current-fragment,
+.reveal .dim-previous li.visible:not(.current-fragment ~ li):last-child {
+  color: #000;
+}
+
+// GHOST reveal (PowerPoint-style), GLOBAL: every fragment (.incremental items,
+// ". . ." pauses, ::: {.fragment} blocks) is visible from the start in very light
+// grey; each step turns the next one black, and revealed ones stay black.
+// Opt-out for content that must stay hidden until revealed (e.g. a solution):
+//   ::: {.fragment .no-ghost}   or   ::: {.incremental .no-ghost}
+.reveal .slides section .fragment {
+  opacity: 0.2;
+  visibility: visible;
+  transition: opacity 0.3s ease;
+}
+
+.reveal .slides section .fragment.visible {
+  opacity: 1;
+}
+
+.reveal .slides section .no-ghost.fragment,
+.reveal .slides section .no-ghost .fragment {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.reveal .slides section .no-ghost.fragment.visible,
+.reveal .slides section .no-ghost .fragment.visible {
+  opacity: 1;
+  visibility: inherit;
+}
+
+// STEPS highlight (exercise slides): every step is visible in black from the
+// start; each click moves a soft-yellow highlight to the CURRENT step, so the
+// group knows which step is being solved.  Overrides the global ghost.
+// Usage: ::: {.incremental .steps}  1. ...  2. ...  :::
+.reveal .slides section .steps .fragment {
+  opacity: 1;
+  visibility: visible;
+  transition: background-color 0.3s ease;
+  border-radius: 4px;
+}
+
+.reveal .slides section .steps .fragment.current-fragment {
+  background-color: #f6edc2;
+  box-shadow: 0 0 0 5px #f6edc2;
+}
+
+// VERB SECTION: on a section divider, the verb of the section in orange.
+// Usage: # Ordenar filas: `arrange()` {.section-slide .verb-section background-color="#43464B"}
+.reveal .slides section.verb-section h1 code {
+  color: #F18F01;
+  background: transparent;
+}
+
+// TIDYVERSE DIAGRAM: the package hex image with arrows from each hex to its name + role.
+// Box = image (1887x1050 px) + a band below for the bottom-row labels (1887x1280 units).
+.reveal .tv-diagram {
+  position: relative;
+  width: 1050px;
+  aspect-ratio: 1887 / 1280;
+  margin: 0 auto;
+
+  img { position: absolute; left: 0; top: 0; width: 100%; height: auto; margin: 0; max-width: none; max-height: none; }
+  svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+  .tv-arrow line    { stroke: #555; stroke-width: 5; }
+  .tv-arrow polygon { fill: #555; }
+  .hex-mask { fill: #fff; opacity: 0; }   // invisible unless the slide focuses one package
+}
+
+.reveal .tv-lab {
+  position: absolute;
+  width: 15%;
+  text-align: center;
+  font-size: 19px;
+  line-height: 1.15;
+
+  code { font-size: 22px; font-weight: 700; }
+  span { display: block; margin-top: 2px; }
+}
+
+.reveal .tv-lab.tv-up   { transform: translate(-50%, -100%); }
+.reveal .tv-lab.tv-down { transform: translate(-50%, 0); }
+
+// TIDYVERSE FOCUS (framing slide of a block): dim every package except the one of the block.
+// Usage: ## El paquete de este bloque: `dplyr` {.tv-focus .focus-dplyr}  + include _tidyverse_hexes.qmd
+.reveal section.tv-focus {
+  .hex-mask  { opacity: 0.72; }
+  .tv-arrow  { opacity: 0.18; }
+  .tv-lab    { opacity: 0.25; }
+}
+@each $p in (readr, ggplot2, forcats, tidyr, tibble, dplyr, stringr, purrr) {
+  .reveal section.tv-focus.focus-#{$p} {
+    .hex-mask.hex-#{$p}  { opacity: 0; }
+    .tv-arrow-#{$p}      { opacity: 1; }
+    .tv-lab-#{$p}        { opacity: 1; background-color: #f6edc2; border-radius: 8px; padding: 4px 6px; }
+  }
+}
+
+// JOIN STEPS: cheatsheet join images with an orange frame that moves one join per click.
+// The frame is shown only while it is the current fragment (overrides the global ghost rule).
+.reveal .join-img {
+  position: relative;
+  width: 72%;
+  margin: 0 0 0.5em 0;
+  img { display: block; width: 100%; margin: 0; }
+}
+.reveal .slides section .fragment.join-hl {
+  position: absolute;
+  left: -2%;
+  width: 104%;
+  box-sizing: border-box;
+  border: 4px solid #F18F01;
+  border-radius: 8px;
+  background-color: rgba(246, 237, 194, 0.45);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  visibility: visible;
+}
+.reveal .slides section .fragment.join-hl.current-fragment { opacity: 1; }
+
+// BOOKS: reference books as clickable covers, side by side; .book-card stands in for a cover
+// image we do not have (same size and frame as .book-cover).
+.reveal .books {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 90px;
+  margin-top: 0.8em;
+}
+.reveal .books .book-cover,
+.reveal .books .book-card {
+  height: 560px;
+  width: 432px;            // 560 x the R4DS cover ratio (741 / 960)
+  box-sizing: border-box;
+  border: 1px solid #ddd;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  margin: 0;
+  max-height: none;
+}
+.reveal .books .book-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  padding: 40px;
+  background: #fbfaf7;
+  text-align: center;
+  color: #222;
+  text-decoration: none;
+  font-family: Georgia, "Times New Roman", serif;
+  .bc-title  { font-size: 46px; line-height: 1.15; }
+  .bc-sub    { font-size: 24px; line-height: 1.3; color: #444; }
+  .bc-author { font-size: 26px; margin-top: 30px; }
+}
+
+// ATENUADO: grey out part of a slide that comes later (static, not a fragment).
+// Usage: 2. [text with **bold** and `code`]{.atenuado}
+.reveal .atenuado { opacity: 0.3; }
+.reveal li:has(> .atenuado)::marker { color: #b3b3b3; }   // the list number greys out too
+
+// PIVOT FLOW: wide -> long tables with colour-coded columns (where each value goes)
+.reveal .pv-flow {
+  display: flex;
+  align-items: flex-start;
+  gap: 26px;
+  margin-top: 0.4em;
+  .pv-cap   { font-weight: 700; color: #2c3e50; margin-bottom: 6px; }
+  .pv-note  { font-style: italic; font-size: 0.85em; margin-top: 6px; }
+  .pv-arrow { font-size: 2.2em; color: #6c757d; align-self: center; }
+}
+.reveal table.pv-table {
+  border-collapse: collapse;
+  font-family: var(--r-code-font), monospace;
+  font-size: 0.85em;
+  th, td { padding: 4px 14px; border: 1px solid #dee2e6; text-align: center; }
+  th { background: #f8f9fa; color: #212529; }
+  th.pv-name { background: #f6c9a9; }   // header cells that become values of names_to
+}
+// role colours (also used inside the pattern box)
+.reveal .pv-id       { background: #dde6f3; }
+.reveal .pv-name     { background: #f6c9a9; }
+.reveal .pv-val      { background: #e3efd8; }
+.reveal .pv-namesto  { background: #fbe39b; border-radius: 4px; padding: 0 4px; }
+.reveal .pv-valuesto { background: #d9c8f0; border-radius: 4px; padding: 0 4px; }
+
+// FORMULA ROLES (day 3): each role keeps its colour on every slide of the day (same palette as the pivot roles)
+// VD = orange, VI = purple (blue vanished on the blue pattern box), subject / error term = green.
+// Prose, tables and pattern boxes: <span class="f-vd">anxiety_post</span>
+// Code chunks: ## Title {data-f-vd="anxiety_post" data-f-vi="group"}  -> verb_highlight.html colours those
+// names only on code lines that contain a formula (a "~"), so the same name elsewhere in the code stays plain.
+.reveal .f-vd, .reveal .f-vi, .reveal .f-id { border-radius: 4px; padding: 0 4px; }
+.reveal .f-vd { background: #f6c9a9; }
+.reveal .f-vi { background: #d9c8f0; }
+.reveal .f-id { background: #e3efd8; }
+.reveal pre code :is(.f-vd, .f-vi, .f-id) { padding: 1px 2px; }
+
+// QUESTIONS -> TESTS (day 3 B2 opening): one row per research question, an arrow, and the test as a tile
+// in the map colour of the block where it is done (grey = only presented). Rows are fragments.
+// Usage: <div class="preg-flow"><div class="preg-row fragment"><div class="preg-q">..</div>
+//        <div class="preg-arrow">&#8594;</div><div class="tile b2"><span>..</span></div></div> ... </div>
+.reveal .preg-flow {
+  margin-top: 0.3em;
+  .preg-row    { display: flex; align-items: center; gap: 22px; margin-bottom: 14px; }
+  .preg-q      { flex: 0 0 860px; font-size: 0.8em; line-height: 1.25; }
+  .preg-arrow  { font-size: 1.6em; color: #6c757d; }
+  .tile        { flex: 0 0 360px; padding: 12px; font-size: 0.66em; }
+  .tile.b1, .sw.b1     { background-color: #2E86AB; }
+  .tile.b2, .sw.b2     { background-color: #F18F01; }
+  .tile.b3, .sw.b3     { background-color: #6A994E; }
+  .tile.solo, .sw.solo { background-color: #8a939b; }
+  .preg-legend { font-size: 0.5em; color: #6c757d; margin-top: 0.6em; }
+  .sw          { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 3px; vertical-align: middle; }
+}
+
+// OUTPUT HIGHLIGHT (verb_highlight.html, data-out-hl): the value in the output is always visible; it is
+// outlined (same orange as .verb-hl) only while its list item is the current fragment.
+.reveal pre code .out-hl.fragment { opacity: 1; visibility: inherit; border-radius: 4px; }
+.reveal pre code .out-hl.fragment.current-fragment {
+  outline: 3px solid #F18F01;
+  outline-offset: 2px;
+  background: rgba(241, 143, 1, 0.12);
+}
+
+// object colours (data-obj): one colour per object name in the code, where it is created and where it is used
+.reveal pre code :is(.obj-1, .obj-2, .obj-3) { border-radius: 4px; padding: 1px 2px; }
+.reveal pre code .obj-1 { background: #fbe39b; }
+.reveal pre code .obj-2 { background: #bfe0f5; }
+.reveal pre code .obj-3 { background: #f6cfe3; }
+
+// static output mark (data-out-mark): the key values of an output, always outlined
+.reveal pre code .out-mark {
+  outline: 3px solid #F18F01;
+  outline-offset: 2px;
+  border-radius: 4px;
+  background: rgba(241, 143, 1, 0.12);
+}
+
+// Paired benefit / harm bars ("luces y sombras"): benefit grows left from the centre, harm grows right.
+// Darker segment = have experienced it, lighter = expect it. Bar length: --u px per percentage point.
+.reveal .luces-sombras {
+  --u: 11px;
+  margin-top: 0.4em;
+  .ls-row     { display: flex; gap: 28px; margin-bottom: 26px; }
+  .ls-side    { flex: 1 1 0; }
+  .ls-side.luz { text-align: right; }
+  .ls-head    { border-bottom: 1px solid #ccc; padding-bottom: 6px; margin-bottom: 10px; line-height: 1.15; }
+  .ls-head b  { display: block; font-size: 0.72em; letter-spacing: 0.02em; }
+  .ls-head span { font-size: 0.6em; color: #444; }
+  .ls-barwrap { display: flex; align-items: center; gap: 10px; }
+  .luz .ls-barwrap { justify-content: flex-end; }
+  .ls-bar     { display: flex; height: 54px; border-radius: 8px; overflow: hidden; }
+  .seg        { display: flex; align-items: center; font-size: 0.55em; font-weight: 700; padding: 0 10px; box-sizing: border-box; }
+  .luz .seg.seen    { background: #8db63a; justify-content: flex-end; }
+  .luz .seg.exp     { background: #c7dd98; }
+  .sombra .seg.seen { background: #93b4e8; }
+  .sombra .seg.exp  { background: #d3e2f8; justify-content: flex-end; }
+  .fuera      { font-size: 0.55em; font-weight: 700; }
+  .ls-legend  { font-size: 0.5em; color: #6c757d; text-align: center; }
+  .sw         { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 3px; vertical-align: middle; }
+  .sw.seen-l  { background: #8db63a; } .sw.seen-s { background: #93b4e8; }
+  .sw.exp-l   { background: #c7dd98; } .sw.exp-s  { background: #d3e2f8; }
+}
+
+// "¿Por qué R?" as a grid of cards (icon + label + text) in two columns; the last card spans both.
+.reveal .porque-r {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 0.3em;
+  .pr-card { background: #f6f8fa; border-radius: 12px; border-top: 6px solid var(--pc); padding: 14px 16px; }
+  .pr-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .pr-card:nth-child(7) { grid-column: span 2; }
+  .pr-ic   { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 50%; background: var(--pc); display: flex; align-items: center; justify-content: center; }
+  .pr-ic svg { width: 27px; height: 27px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pr-t    { font-weight: 700; font-size: 0.78em; color: var(--pc); }
+  .pr-d    { font-size: 0.62em; line-height: 1.3; }
+  .c1 { --pc: #2E86AB; } .c2 { --pc: #F18F01; } .c3 { --pc: #6A994E; } .c4 { --pc: #A23B72; }
+}
+
+// Editorial layout (after the SLIDES_POWER template): small uppercase coloured label with a status icon,
+// a large light statement below, then small supporting text with the key phrase highlighted. Two columns, no boxes.
+// Usage: <div class="ed-grid"><div class="ed-item si"><div class="ed-kicker"><span class="ed-ic"><svg>..</svg></span>Label</div>
+//        <div class="ed-stmt">Statement</div><div class="ed-body">Text <span class="ed-hl">key</span></div></div> ... </div>
+// Colour by class: .no red, .si green, .rep blue, .conf orange, .curso purple. Add .full to span both columns.
+.reveal .ed-grid {
+  display: grid; grid-template-columns: 1fr 1fr; column-gap: 80px; row-gap: 56px; margin-top: 0.7em;
+  .ed-item.full { grid-column: span 2; }
+  .ed-kicker { display: flex; align-items: center; gap: 14px; font-size: 0.58em; font-weight: 700; letter-spacing: 0.06em;
+               text-transform: uppercase; color: var(--ec); }
+  .ed-ic     { flex: 0 0 46px; height: 46px; border-radius: 50%; background: var(--ec); display: flex; align-items: center; justify-content: center; }
+  .ed-ic svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .ed-stmt   { font-size: 1.12em; font-weight: 300; line-height: 1.2; color: #333; margin-top: 12px; }
+  .ed-body   { font-size: 0.7em; line-height: 1.4; color: #555; margin-top: 10px; }
+  .ed-body a { font-size: 1em; }
+  .ed-hl     { display: block; color: #c0392b; margin-top: 4px; }
+  .no { --ec: #c0392b; } .si { --ec: #6A994E; } .rep { --ec: #2E86AB; } .conf { --ec: #F18F01; } .curso { --ec: #A23B72; }
+}
+
+// Long slide title that would wrap to a second line: slightly smaller (84% of the h2 size) so it fits on one.
+// Usage: ## A very long title {.titulo-largo}
+.reveal .slides section.titulo-largo > h2 { font-size: calc(#{$presentation-h2-font-size} * 0.84); }
+
+// APA-STYLE RESULTS TABLE (as in a paper): caption on top, horizontal rules only.
+// Usage: knitr::kable(..., format = "html", table.attr = 'class="tabla-apa"')
+.reveal table.tabla-apa {
+  border-collapse: collapse;
+  margin: 0.5em 0;
+  font-size: 0.8em;
+  caption { caption-side: top; text-align: left; font-style: italic; padding-bottom: 0.4em; color: #333; }
+  thead th { background: transparent; color: #000; font-weight: 700; border-top: 2px solid #000; border-bottom: 1px solid #000; }
+  td, th { padding: 0.25em 1.2em; border: none; }
+  tbody tr:last-child td { border-bottom: 2px solid #000; }
+  tbody tr:nth-child(even) { background: transparent; }
+}
+
+// CODE-TALL: show a long code chunk or printed output whole: no height cap (500px code,
+// ~400px output) on the slide's code/output blocks.  Usage: ## Title {.code-tall}
+.reveal section.code-tall pre code { max-height: none; }
+
+// CODE-WIDE: on a slide with `#| output-location: column`, give the code 62% and the
+// (narrow) printed output 38% instead of 50/50, so code lines do not scroll sideways.
+// Usage: ## Title {.code-wide}
+.reveal section.code-wide .columns > .column:first-child { width: 62% !important; }
+.reveal section.code-wide .columns > .column:last-child  { width: 38% !important; }
+
+// NEW TODAY: soft-yellow block behind the items that are new in this session
+// (same yellow as the .steps highlight).  Usage: ::: {.nuevo-hoy}  - item ...  :::
+.reveal .nuevo-hoy {
+  background-color: #f6edc2;
+  border-radius: 8px;
+  padding: 0.2em 0.8em 0.2em 0;
+  margin-top: 0.3em;
+  width: fit-content;   // the block hugs the text instead of spanning the slide
+
+  ul { margin-top: 0; margin-bottom: 0; }
+}
+
+// Alternative: all visible items black, already-passed items gray
+.reveal .highlight-current li.visible {
+  color: #b0b0b0;
+  transition: color 0.3s ease;
+}
+
+.reveal .highlight-current li.visible.current-fragment {
+  color: #000;
+  font-weight: 400;
+}
+
+// =====================================================
+// CODE — a11y-light palette (Efrain's exact colors)
+// =====================================================
+.reveal pre {
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  padding: 15px;
+  line-height: 1.3;
+  box-sizing: border-box;   // padding + border inside the 100% width: no 32px horizontal overflow
+}
+
+.reveal pre code {
+  background-color: transparent;
+  color: #003b4f;
+}
+
+.reveal code {
+  background-color: #f1f3f5;
+  color: #003b4f;
+  font-size: 0.85em;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+// Syntax highlighting (a11y-light)
+.reveal pre code .co { color: #2ca02c; }
+.reveal pre code .fu { color: #4758ab; }
+.reveal pre code .st { color: #20794d; }
+.reveal pre code .dv,
+.reveal pre code .fl { color: #ad0000; }
+.reveal pre code .kw { color: #003b4f; }
+.reveal pre code .op { color: #5e5e5e; }
+.reveal pre code .at { color: #657422; }
+
+// =====================================================
+// CODE LINE HIGHLIGHTING
+// =====================================================
+.reveal div.sourceCode pre code.has-line-highlights > span:not(.highlight-line) {
+  opacity: 0.65;
+}
+
+.reveal pre code > span.highlight-line {
+  background-color: rgba(46, 134, 171, 0.12);
+}
+
+// =====================================================
+// TITLE SLIDE
+// =====================================================
+#title-slide {
+  text-align: left;
+
+  .title {
+    font-size: 2.2em;
+    font-weight: 700;
+    color: #000;
+  }
+
+  .subtitle {
+    font-size: 1.0em;
+    color: #6c757d;
+    margin-top: 0.5em;
+    font-style: italic;
+  }
+
+  .author {
+    font-size: 0.85em;
+    color: #2c3e50;
+    margin-top: 1.5em;
+  }
+
+  .date {
+    font-size: 0.7em;
+    color: #95a5a6;
+  }
+}
+
+// =====================================================
+// FRAMED SCREENSHOTS — thin border + soft shadow so white screenshots
+// do not melt into the white slide background.  Usage: ![](img/x.png){.framed}
+// =====================================================
+.reveal img.framed {
+  border: 1px solid #cfd4da;
+  border-radius: 4px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+}
+
+// =====================================================
+// LIVE-DEMO SECTION SLIDES
+// Sections taught as a live demonstration (instructor types, students follow)
+// use a different background: terracotta (#D97757) instead of the grey.
+// Usage: # Title {.section-slide .demo-slide background-color="#D97757"}
+// =====================================================
+.reveal .slides section.demo-slide h1 {
+  color: #fff !important;   // terracotta is not "dark" for reveal, so force the white title
+}
+
+.reveal .demo-slide h1::after {
+  content: "demo en vivo";
+  display: block;
+  font-size: 0.4em;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+  margin-top: 0.4em;
+}
+
+// =====================================================
+// MAPA DEL DÍA — tile matrix: one row per block, one tile per section.
+// Usage: ## Mapa del día 1 {.mapa-dia .current-b2}  +  {{< include _mapa_dia1.qmd >}}
+// Same colour for every tile of a block; .current-bN keeps block N vivid, dims the rest.
+// =====================================================
+$mapa-colors: (b1: #2E86AB, b2: #F18F01, b3: #6A994E, b4: #8E5EA2);
+
+.reveal .mapa {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;   // leaves room for the exercise labels under each row
+  margin-top: 0.8em;
+}
+
+.reveal .mapa-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.reveal .mapa-label {
+  flex: 0 0 210px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.15;
+  font-family: $presentation-heading-font;
+  font-size: 0.95em;
+  font-weight: 700;
+  color: #4a4a4a;
+
+  span {
+    font-family: $font-family-sans-serif;
+    font-size: 0.55em;
+    font-weight: 400;
+    color: #6c757d;
+  }
+}
+
+.reveal .tile {
+  flex: 1 1 0;
+  min-width: 120px;
+  padding: 20px 12px;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 0.68em;
+  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: opacity 0.3s ease;
+}
+
+.reveal .tile span {
+  display: inline;   // one flex item per tile: text and inline code wrap together
+}
+
+.reveal .tile code {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 0.95em;
+}
+
+// Exercise marker inside a map row: a dashed vertical line after the tile where the exercise happens,
+// with its label ("Ej. 5") just below the row.
+.reveal .mapa-row .ej {
+  flex: 0 0 0;
+  position: relative;
+  border-left: 3px dashed #4a4a4a;
+  margin: 0 3px;
+  transition: opacity 0.3s ease;
+
+  span {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 2px;
+    font-family: $font-family-sans-serif;
+    font-size: 0.42em;
+    font-weight: 700;
+    color: #4a4a4a;
+    white-space: nowrap;
+  }
+
+  // last marker of a row sits on the right edge: anchor its label to the right so it does not
+  // stick out of the slide (that caused a horizontal scrollbar)
+  &:last-child span {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+}
+
+@each $b, $c in $mapa-colors {
+  .reveal .mapa-row.#{$b} .tile { background-color: $c; }
+  .reveal .mapa-row.#{$b} .mapa-label { color: $c; }
+}
+
+// =====================================================
+// BLOCK SUMMARY "RAIN": one column per tile of the block (same colour as the day map),
+// with the functions seen in that section falling under it as chips.
+// Usage: ::: {.rain .b2}  <div class="rain-col"><div class="tile">..</div><div class="rain-drops fragment"><code class="chip">..</code></div></div> ...  :::
+// =====================================================
+.reveal .rain {
+  display: flex;
+  gap: 10px;
+  margin-top: 0.6em;
+  align-items: flex-start;
+}
+
+.reveal .rain-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reveal .rain-col .tile { padding: 14px 8px; }
+
+.reveal .rain-drops {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.reveal .rain .chip {
+  font-size: 0.5em;
+  padding: 3px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+  color: #333;
+}
+
+@each $b, $c in $mapa-colors {
+  .reveal .rain.#{$b} .tile { background-color: $c; }
+  .reveal .rain.#{$b} .chip { background-color: rgba($c, 0.14); }
+}
+
+// New functions of the block, inside a rain summary: orange border (same orange as .cmp-hit)
+.reveal .rain .chip.chip-new { border: 2px solid #F18F01; font-weight: 700; padding: 1px 7px; }
+
+@each $cur in (b1, b2, b3, b4) {
+  .reveal section.current-#{$cur} .mapa-row:not(.#{$cur}) .tile { opacity: 0.3; }
+  .reveal section.current-#{$cur} .mapa-row:not(.#{$cur}) .mapa-label { opacity: 0.45; }
+  .reveal section.current-#{$cur} .mapa-row:not(.#{$cur}) .ej { opacity: 0.3; }
+}
+
+// =====================================================
+// FUNCTION DIAGRAM — argumentos -> función -> resultado
+// Usage: ::: {.fn-diagram} <div class="fn-box fn-in">…</div> <div class="fn-arrow">→</div> … :::
+// =====================================================
+.reveal .fn-diagram {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  margin: 0.6em 0 0.4em 0;
+}
+
+.reveal .fn-box {
+  min-width: 240px;
+  padding: 18px 26px;
+  border-radius: 12px;
+  text-align: center;
+  color: #fff;
+
+  .fn-label {
+    font-family: $font-family-sans-serif;
+    font-size: 0.55em;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.85;
+    margin-bottom: 6px;
+  }
+
+  code {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.18);
+    font-size: 0.95em;
+  }
+}
+
+.reveal .fn-in  { background-color: #2E86AB; }
+.reveal .fn-fn  { background-color: #F18F01; }
+.reveal .fn-out { background-color: #6A994E; }
+
+.reveal .fn-arrow {
+  font-size: 2em;
+  color: #6c757d;
+}
+
+// A column of value boxes (one per basic type) on the right of the assignment arrow
+.reveal .fn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reveal .fn-box.fn-type {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 40px;
+  padding: 10px 22px;
+  min-width: 320px;
+
+  .fn-label { margin-bottom: 0; }
+}
+
+.reveal .fn-num { background-color: #2E86AB; }
+.reveal .fn-int { background-color: #F18F01; }
+.reveal .fn-chr { background-color: #8E5EA2; }
+.reveal .fn-lgl { background-color: #6A994E; }
+
+// Vertical variant: the function in the middle, the result to its right, and the arguments
+// UNDER the function with an arrow pointing up into the parentheses (where they are written)
+.reveal .fn-diagram.fn-v {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  grid-template-rows: auto auto auto;
+  justify-content: center;
+  align-items: center;
+  justify-items: center;
+  column-gap: 26px;
+  row-gap: 0;
+  margin: 0.4em 0 0.3em 0;
+
+  .fn-fn    { grid-column: 1; grid-row: 1; }
+  .fn-right { grid-column: 2; grid-row: 1; }
+  .fn-out   { grid-column: 3; grid-row: 1; }
+  // the arrow and the arguments box are centred under the parentheses slot, not under the whole box
+  // (a centred grid item with margin-left M shifts right by M/2; the slot sits ~41px right of centre)
+  .fn-up    { grid-column: 1; grid-row: 2; font-size: 1.6em; line-height: 1; margin-left: 82px; }
+  .fn-in    { grid-column: 1; grid-row: 3; margin-left: 82px; }
+
+  .fn-slot {
+    display: inline-block;
+    border: 2px dashed rgba(255, 255, 255, 0.75);
+    border-radius: 6px;
+    margin: 0 4px;
+    vertical-align: middle;
+  }
+}
+
+// Step arrow in a flow diagram: an arrow with the code of the step written under it
+// (e.g. data -> group_by() -> groups -> summarise() -> one row per group)
+.reveal .fn-arrow.fn-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 1em;
+  span { font-size: 2em; line-height: 1; color: #6c757d; }
+  code { font-size: 0.5em; color: #333; background: transparent; white-space: nowrap; }
+}
+// group_by() diagram: flow on the first row, numbered captions with an up arrow under the parts they explain
+.reveal .gb-grid {
+  display: grid;
+  grid-template-columns: 230px 150px 370px 220px 370px;
+  column-gap: 16px;
+  row-gap: 14px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 0.5em;
+  font-size: 0.8em;
+  .fn-box { min-width: 0; }
+  .fn-box.fn-type { min-width: 0; gap: 20px; padding: 8px 16px; }
+  .fn-step code { white-space: normal; max-width: 210px; text-align: center; }
+  .gb-c1 { grid-column: 1; } .gb-c2 { grid-column: 2; } .gb-c3 { grid-column: 3; }
+  .gb-c4 { grid-column: 4; } .gb-c5 { grid-column: 5; }
+}
+.reveal .gb-cap {
+  grid-row: 2;
+  align-self: start;
+  text-align: center;
+  font-size: 0.75em;
+  line-height: 1.3;
+  color: #333;
+  .gb-up { display: block; font-size: 1.6em; line-height: 1; color: #6c757d; margin-bottom: 4px; }
+}
+
+// Assignment arrow between a name box and a value box: the <- operator with a small caption under it
+.reveal .fn-arrow.fn-assign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 1em;
+
+  code { font-size: 1.6em; color: #c0392b; background: transparent; }
+  span { font-size: 0.55em; color: #6c757d; margin-top: -4px; }
+}
+
+// =====================================================
+// COMPARISON DIAGRAM — vector / TRUE-FALSE / 1-0 rows (why sum() counts)
+// =====================================================
+.reveal .cmp-diagram {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0.4em 0;
+  font-size: 0.7em;
+}
+
+.reveal .cmp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.reveal .cmp-label {
+  flex: 0 0 480px;      // wide enough for the longest label (puntuaciones[puntuaciones > 60], 466px) on one line
+  white-space: nowrap;  // a wrapped label pushed the cells of its row out of line with the other rows
+  code { white-space: nowrap; }   // inline code has its own white-space rule; keep it on one line too
+  text-align: right;
+  padding-right: 10px;
+  color: #4a4a4a;
+}
+
+.reveal .cmp-cell {
+  flex: 0 0 74px;
+  box-sizing: border-box;   // bordered cells (hit / ghost) keep the same width as the plain ones
+  padding: 6px 0;
+  text-align: center;
+  border-radius: 6px;
+  font-family: var(--r-code-font), monospace;
+}
+
+.reveal .cmp-val { background: #e9ecef; color: #212529; }
+.reveal .cmp-tf  { background: #d7e8f0; color: #1f3b4d; font-size: 0.85em; }
+.reveal .cmp-num { background: #e3efd8; color: #2f4a21; font-weight: 700; }
+.reveal .cmp-na  { background: #f8d7da; color: #842029; font-weight: 700; }
+.reveal .cmp-wide { flex: 0 0 auto; padding-left: 14px; padding-right: 14px; }
+.reveal .cmp-sum-na { color: #c0392b; }
+.reveal .cmp-pos { background: transparent; color: #6c757d; font-size: 0.85em; font-style: italic; padding: 2px 0; }
+.reveal .cmp-pos-hit { color: #F18F01; font-weight: 700; }
+.reveal .cmp-hit { background: #fde3c8; color: #a05a00; font-weight: 700; border: 2px solid #F18F01; padding: 4px 0; }
+.reveal .cmp-ghost { background: transparent; border: 1px dashed #ced4da; padding: 5px 0; }
+.reveal .cmp-ghost::before { content: "\00a0"; }   // keeps an empty cell as tall as the filled ones
+
+// Wider value cells (results such as "moderada" in quotes)  Usage: ::: {.cmp-diagram .cmp-cw}
+.reveal .cmp-diagram.cmp-cw .cmp-cell { flex: 0 0 170px; }
+.reveal .cmp-diagram.cmp-cw .cmp-label { flex: 0 0 520px; }
+
+.reveal .cmp-sum {
+  margin-left: 10px;
+  font-family: var(--r-code-font), monospace;
+  font-weight: 700;
+  color: #6A994E;
+}
+
+// =====================================================
+// SECTION DIVIDER SLIDE WITH AN IMAGE UNDER THE TITLE
+// Usage: # Title {.section-slide .section-slide-img ...}  +  ![](img){.nostretch width="80%"}
+// Title font sized so its width matches an 80%-wide image.
+// =====================================================
+.reveal .slides section.section-slide-img h1 {
+  font-size: 85px !important;   // 100px default -> title text ~80% of slide width, same as the image
+  text-align: center;
+  margin-bottom: 0.3em;
+}
+
+// =====================================================
+// SECTION DIVIDER SLIDES
+// Usage: ## Title {.section-slide background-color="#F8F9FA"}
+// =====================================================
+.section-slide {
+  h2 {
+    font-size: 2em;
+    text-align: center;
+    margin-top: 1.5em;
+    color: #fff !important;
+  }
+
+  h3 {
+    text-align: center;
+    color: #ccc !important;
+    font-weight: 400;
+  }
+
+  p, li {
+    text-align: center;
+    color: #ddd;
+  }
+}
+
+// =====================================================
+// EXERCISE SLIDES
+// Usage: ## Exercise title {.exercise-slide}
+// =====================================================
+.exercise-slide {
+  h2 {
+    color: #E74C3C !important;
+  }
+
+  h2::before {
+    content: "Ejercicio | ";
+    font-weight: 400;
+    font-size: 0.8em;
+  }
+}
+
+// =====================================================
+// BASE R SLIDES
+// Usage: ## Slide title {.baser-slide}
+// Class kept for potential future use; badge removed
+// =====================================================
+.baser-slide {
+}
+
+// =====================================================
+// PSEUDOCODE BLOCKS
+// Usage: ::: {.pseudocode} ... :::
+// =====================================================
+.pseudocode {
+  position: relative;
+  background-color: #eef4f8;
+  border-left: 4px solid #2E86AB;
+  border-radius: 0 6px 6px 0;
+  padding: 0.9em 1em 0.55em 1em;
+  margin: 0.4em 0;
+  font-family: var(--r-code-font), monospace;
+  font-size: 0.85em;
+  color: #1f3b4d;
+
+  &::before {
+    content: "patrón";
+    position: absolute;
+    top: 0.25em;
+    left: 1em;
+    font-family: $font-family-sans-serif;
+    font-size: 0.55em;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #2E86AB;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+// Definition box: same look as the pattern box, but prose (sans-serif) and labelled "definición"
+// Usage: ::: {.definicion} ... :::
+.definicion {
+  position: relative;
+  background-color: #eef4f8;
+  border-left: 4px solid #2E86AB;
+  border-radius: 0 6px 6px 0;
+  padding: 1em 1em 0.6em 1em;
+  margin: 0.4em 0;
+  color: #1f3b4d;
+
+  &::before {
+    content: "definición";
+    position: absolute;
+    top: 0.25em;
+    left: 1em;
+    font-size: 0.5em;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #2E86AB;
+  }
+
+  p { margin: 0; }
+}
+
+// "Qué hacemos" box: what the example on a verb slide does (moved out of the code comment).
+// Same look as the pattern box (blue), prose font. Usage: ::: {.que-hacemos} ... :::
+.que-hacemos {
+  position: relative;
+  background-color: #eef4f8;
+  border-left: 4px solid #2E86AB;
+  border-radius: 0 6px 6px 0;
+  padding: 1em 1em 0.6em 1em;
+  margin: 0.4em 0;
+  color: #1f3b4d;
+
+  &::before {
+    content: "qué hacemos";
+    position: absolute;
+    top: 0.25em;
+    left: 1em;
+    font-size: 0.5em;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #2E86AB;
+  }
+
+  p { margin: 0; }
+}
+
+// Verb highlight: on a slide titled `verb()`, the verb inside the code gets an orange box
+// (added by verb_highlight.html; static, no fragment)
+.reveal pre code .verb-hl {
+  outline: 3px solid #F18F01;
+  outline-offset: 2px;
+  border-radius: 4px;
+  background: rgba(241, 143, 1, 0.12);
+}
+
+// Good-practice box: same family as the pattern / definition boxes, green accent, labelled "buena práctica"
+// Usage: ::: {.buena-practica} ... :::
+.buena-practica {
+  position: relative;
+  background-color: #eef5ea;
+  border-left: 4px solid #6A994E;
+  border-radius: 0 6px 6px 0;
+  padding: 1em 1em 0.6em 1em;
+  margin: 0.4em 0;
+  color: #2f4a21;
+
+  &::before {
+    content: "buena práctica";
+    position: absolute;
+    top: 0.25em;
+    left: 1em;
+    font-size: 0.5em;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #6A994E;
+  }
+
+  p { margin: 0; }
+}
+
+// Pseudocode with aligned arrows: one row per pattern, two columns (lhs | -> rhs)
+.pseudocode.pc-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 1.2em;
+  row-gap: 0.3em;
+  align-items: baseline;
+}
+.pseudocode .pc-lhs { white-space: nowrap; }
+// Multi-line pattern: one <div class="pc-line"> per line (indent with &nbsp;). A single div with
+// white-space: pre does NOT work: Pandoc joins its lines into one.
+.pseudocode .pc-line { white-space: nowrap; }   // NOT pre: Pandoc wraps the div content in newlines, which pre would render as blank lines
+
+// Breathing room between consecutive code chunks on a slide (a chunk is a .cell, or a .fragment
+// wrapping a .cell when it comes after ". . ."). Code and its own output stay together.
+.reveal .slides section > :is(.cell, .fragment:has(> .cell)) + :is(.cell, .fragment:has(> .cell)) {
+  margin-top: 1em;
+}
+// ...and inside one chunk with several statements: before each code block that follows an output
+.reveal .cell > .cell-output + .code-copy-outer-scaffold,
+.reveal .cell > .cell-output + .sourceCode {
+  margin-top: 1em;
+}
+
+// Timer callout box
+.timer-box {
+  background-color: #fdf2f2;
+  border-left: 4px solid #E74C3C;
+  padding: 10px 15px;
+  margin: 10px 0;
+  font-size: 0.85em;
+  font-weight: bold;
+  color: #E74C3C;
+  border-radius: 0 4px 4px 0;
+}
+
+// =====================================================
+// TABLES
+// =====================================================
+.reveal table {
+  font-size: 0.75em;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.reveal table th {
+  background-color: #43464B;
+  color: white;
+  font-weight: 700;
+}
+
+.reveal table tr:nth-child(even) {
+  background-color: #f8f9fa;
+}
+
+// Left-aligned kable table, larger font
+// Usage: add {.table-left} to the slide heading
+.reveal .table-left {
+  .kable_wrapper, table {
+    margin-left: 0 !important;
+    margin-right: auto !important;
+  }
+  table {
+    font-size: 0.95em;
+  }
+}
+
+// =====================================================
+// LOGOS — UGR, CIMCYC, MdM (bottom-right, in footer area)
+// =====================================================
+.reveal .slide-logo {
+  display: none !important;
+}
+
+// Logos now handled via footer_logos.html (base64-embedded, include-after-body)
+// .reveal::after { ... } removed to avoid duplicate logos and embed-resources warnings
+
+// =====================================================
+// SLIDE NUMBER — bottom-right, subtle
+// =====================================================
+.reveal .slide-number {
+  position: fixed;
+  top: auto;
+  right: 10px;
+  bottom: 10px;
+  left: auto;
+  font-size: 14px;
+  background-color: transparent;
+  color: #4a4a4a;
+  padding: 5px 10px;
+}
+
+// =====================================================
+// FOOTER — author info bottom-left (like David's style)
+// =====================================================
+.reveal .footer {
+  font-size: 0.4em !important;
+  color: #6c757d;
+  text-align: left;
+  width: 50%;
+}
+
+// =====================================================
+// CALLOUTS — match body text size
+// =====================================================
+.reveal .callout {
+  font-size: 1em;
+}
+
+// Larger callout text (Quarto sets callout text to ~24px, smaller than the code): same 30px as the code.
+// Usage: wrap the callout (Quarto drops extra classes on callouts):
+//   :::: callout-grande
+//   ::: {.callout-tip}
+//   ...
+//   :::
+//   ::::
+.reveal .callout-grande .callout p { font-size: 30px; line-height: 1.35; }
+.reveal .callout-grande .callout p code { font-size: 0.85em; }
+
+// =====================================================
+// COLUMNS HELPER — two-column layout
+// =====================================================
+.columns-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2em;
+  align-items: start;
+}
+
+// =====================================================
+// SOFT HIGHLIGHT — muted yellow, for emphasis without shouting
+// usage in qmd: [texto]{.mark-soft}
+// =====================================================
+.reveal .mark-soft {
+  background-color: #f6edc2;
+  padding: 0 0.15em;
+  border-radius: 3px;
+}
+
+/* Code never gets a horizontal scrollbar: long lines wrap. Quarto's `code-overflow: wrap` is ignored
+   when line numbers are on (highlight.js renders each line as a table row with white-space: pre),
+   so the wrap is forced here; a wrapped line just makes its row taller. */
+.reveal pre code,
+.reveal pre code table td.hljs-ln-code,
+.reveal pre code table td.hljs-ln-code .hljs-ln-line {
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere;
+}
+.reveal pre code { overflow-x: hidden !important; }
+
+/* ... and never a vertical one either: Reveal caps code blocks at 500px with an inner scrollbar.
+   A long block pushes the slide instead, which the overflow scan catches and we then fix in the source. */
+.reveal pre code { max-height: none !important; }
+/* Opt-in for legacy slides built around the old 500px inner scroll (Day 1): ## Title {.code-scroll} */
+.reveal section.code-scroll pre code { max-height: 500px !important; overflow-y: auto !important; }

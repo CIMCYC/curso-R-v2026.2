@@ -1,0 +1,10 @@
+<!-- Mapa del día 4: una fila por bloque horario, un tile por sección; <div class="ej"> marca dónde se hace cada ejercicio. Se incluye en cada deck del día
+     con  {{< include _mapa_dia4.qmd >}}  bajo un título con la clase .mapa-dia y .current-bN
+     (N = bloque actual), que resalta ese bloque y atenúa los demás.
+     Bloques: B1 = Day4_bloque1 (visualización, gramática de ggplot2, gráfico paso a paso, ejercicio pingüinos, otras geometrías), B2 = Day4_bloque2 (Quarto, primer informe, ejercicio final: el informe del ensayo, cierre), B3 = comentarios, preguntas y siguientes pasos (sin deck).
+     Numeración de ejercicios del día: B1 Ej. 1 (el ensayo), B2 Ej. 2 (primer informe) y Ej. 3 (final, el informe del ensayo, que se hace en B3). -->
+::: {.mapa}
+<div class="mapa-row b1"><div class="mapa-label">Bloque 1<br><span>9:00 – 10:30</span></div><div class="tile"><span>Visualización de datos</span></div><div class="tile"><span>La gramática de <code>ggplot2</code></span></div><div class="tile"><span>Un gráfico paso a paso</span></div><div class="ej"><span>Ej. 1</span></div><div class="tile"><span>Otros gráficos del ensayo</span></div></div>
+<div class="mapa-row b2"><div class="mapa-label">Bloque 2<br><span>11:00 – 12:30</span></div><div class="tile"><span>Quarto: reportes reproducibles</span></div><div class="tile"><span>Crear un documento: YAML, chunks, Markdown</span></div><div class="ej"><span>Ej. 2</span></div><div class="tile"><span>Se presenta el Ej. 3 (final)</span></div><div class="tile"><span>Cierre del curso</span></div></div>
+<div class="mapa-row b3"><div class="mapa-label">Bloque 3<br><span>13:00 – 14:00 · 60'</span></div><div class="tile"><span>Ej. 3 (final): el informe del ensayo</span></div><div class="tile"><span>Comentarios, preguntas, siguientes pasos</span></div></div>
+:::

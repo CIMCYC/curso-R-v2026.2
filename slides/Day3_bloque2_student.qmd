@@ -1,0 +1,665 @@
+---
+title: "Introducción a la programación y análisis de datos en R"
+subtitle: "Día 3 · Bloque 2 — La fórmula en R, cor.test(), t.test()"
+author:
+  - name: "Filip Andras"
+    affiliations:
+      - name: "CIMCYC — Universidad de Granada"
+date: "2026-10-23"
+date-format: "D MMMM YYYY"
+lang: es
+format:
+  revealjs:
+    theme: [simple, custom.scss]
+    slide-number: "c/t"
+    width: 1600
+    height: 900
+    margin: 0.1
+    center: false
+    controls: true
+    transition: none
+    background-transition: none
+    code-overflow: wrap
+    code-fold: false
+    highlight-style: a11y-light
+    scrollable: true
+    footer: "Día 3 · Bloque 2 · Filip Andras · CIMCYC, Universidad de Granada"
+    include-after-body: [title_logos.html, row_fragments.html, breadcrumb.html, verb_highlight.html]
+    chalkboard: false
+    embed-resources: true
+execute:
+  echo: true
+  eval: true
+  warning: false
+  message: false
+# Student version of the deck: the solution slides of the exercises are removed.
+---
+
+
+```{r}
+#| echo: false
+#| eval: true
+library(tidyverse)
+library(here)       # rutas desde la raiz del proyecto
+library(car)        # leveneTest()
+library(effectsize) # cohens_d()
+library(report)     # report() (parte de easystats)
+options(scipen = 999, width = 120)
+data_trial <- read_csv(here("data", "raw_data", "data_clinical_trial.csv"))
+```
+
+## Mapa del día 3 {.mapa-dia .current-b2}
+
+{{< include _mapa_dia3.qmd >}}
+
+# La fórmula en R: `VD ~ VI` {.section-slide .verb-section background-color="#43464B"}
+
+## Recordatorio: nuestro ensayo clínico (RCT)
+
+::: {.incremental}
+- **300 pacientes** asignados aleatoriamente a 3 grupos
+- **CBT** (terapia cognitivo-conductual), **farmacológico**, **control**
+- Variables: ansiedad (GAD-7), depresión (PHQ-9), bienestar, soledad (UCLA), autoestima (Rosenberg)
+- Medidas **pre** y **post** tratamiento
+:::
+
+::: {.fragment}
+**Preguntas que vamos a responder:**
+:::
+
+```{=html}
+<div class="preg-flow">
+<div class="preg-row fragment"><div class="preg-q">1. ¿Hay relación entre la ansiedad y el bienestar?</div><div class="preg-arrow">&#8594;</div><div class="tile b2"><span>Correlación</span></div></div>
+<div class="preg-row fragment"><div class="preg-q">2. ¿Difiere la ansiedad basal (pre) del grupo farmacológico de la del grupo control?</div><div class="preg-arrow">&#8594;</div><div class="tile b2"><span><em>t</em>-test independiente</span></div></div>
+<div class="preg-row fragment"><div class="preg-q">3. ¿Cambia la ansiedad del grupo CBT entre el pre y el post?</div><div class="preg-arrow">&#8594;</div><div class="tile solo"><span><em>t</em>-test pareado</span></div></div>
+<div class="preg-row fragment"><div class="preg-q">4. ¿Cambia la ansiedad de forma distinta en cada grupo a lo largo del tiempo?</div><div class="preg-arrow">&#8594;</div><div class="tile b3"><span>ANOVA mixto</span></div></div>
+<div class="preg-legend fragment"><span class="sw b2"></span> bloque 2 &nbsp;&nbsp; <span class="sw b3"></span> bloque 3 &nbsp;&nbsp; <span class="sw solo"></span> solo se presenta</div>
+</div>
+```
+
+## La fórmula en R: `VD ~ VI`
+
+En R, casi todos los análisis estadísticos se escriben con la misma estructura: una **fórmula**.
+
+`~` se lee **"en función de"**: a la izquierda lo que **medimos** ([VD]{.f-vd}), a la derecha lo que lo **explica** ([VI]{.f-vi}).
+
+::: {.pseudocode .pc-grid}
+<div class="pc-lhs"><span class="f-vd">VD</span> ~ <span class="f-vi">VI</span></div><div class="pc-rhs">&#8594; la VD en función de la VI</div>
+<div class="pc-lhs"><span class="f-vd">anxiety_post</span> ~ <span class="f-vi">group</span></div><div class="pc-rhs">&#8594; la ansiedad post en función del grupo</div>
+<div class="pc-lhs"><span class="f-vd">VD</span> ~ <span class="f-vi">VI1</span> + <span class="f-vi">VI2</span></div><div class="pc-rhs">&#8594; efectos principales de las dos VI</div>
+<div class="pc-lhs"><span class="f-vd">VD</span> ~ <span class="f-vi">VI1</span> &#42; <span class="f-vi">VI2</span></div><div class="pc-rhs">&#8594; efectos principales + interacción</div>
+<div class="pc-lhs"><span class="f-vd">VD</span> ~ 1</div><div class="pc-rhs">&#8594; sin VI: solo la media</div>
+:::
+
+::: {.fragment}
+Hoy la vamos a escribir en `plot()`, `boxplot()`, `cor.test()`, `leveneTest()`, `t.test()`, `cohens_d()` y, en el bloque 3, `aov_car()`.
+:::
+
+# Relación entre dos variables: `cor.test()` {.section-slide .verb-section background-color="#43464B"}
+
+## Un poco de historia: de Galton a Spearman
+
+::: {.incremental}
+- **Francis Galton** (1888) estudia la estatura de padres e hijos y la longitud del antebrazo, y habla por primera vez de *co-relation*
+- **Karl Pearson** (1896) da la fórmula del coeficiente que usamos hoy: la correlación **de Pearson**
+- **Charles Spearman** (1904), **psicólogo**, propone la correlación por rangos para medir la asociación entre capacidades mentales: la correlación **de Spearman**
+:::
+
+## ¿Qué es una correlación?
+
+::: {.incremental}
+- Mide la **relación lineal** entre dos variables numéricas
+- Rango: de **-1** (negativa perfecta) a **+1** (positiva perfecta); **0** = sin relación
+- **Pearson**: asume normalidad en ambas variables
+- **Spearman**: basada en rangos, no asume normalidad, mide relación **monótonas** (no necesariamente lineales)
+- **¡Correlación != causalidad!**
+:::
+
+## ¿Cómo se ve cada valor de r?
+
+```{r}
+#| echo: false
+#| fig-width: 15
+#| fig-height: 5.6
+# simulated data: y = r * x + noise, so that the population correlation is r
+set.seed(2026)
+valores_r <- c(-0.9, -0.5, 0, 0.3, 0.7, 0.95)
+par(mfrow = c(2, 3), mar = c(2, 2, 3, 1))
+for (r in valores_r) {
+  x <- rnorm(n = 200)
+  y <- r * x + sqrt(1 - r^2) * rnorm(n = 200)
+  plot(x = x, y = y, main = paste("r =", r), xlab = "", ylab = "",
+       pch = 19, col = "#2E86AB55", cex.main = 2, axes = FALSE, frame.plot = TRUE)
+}
+```
+
+## Mismo r, datos muy distintos: el cuarteto de Anscombe {.smaller}
+
+El estadístico Francis Anscombe (1973) construyó **cuatro conjuntos de datos** con la misma media (x = 9, y = 7.5), la misma desviación típica, la misma recta y **la misma correlación, r = 0.82**. ¿Describe r = 0.82 igual de bien los cuatro?
+
+```{r}
+#| echo: false
+#| fig-width: 15
+#| fig-height: 4.2
+# Anscombe (1973): four datasets with the same means, SDs, regression line and r = 0.82
+par(mfrow = c(1, 4), mar = c(4, 4, 3, 1))
+for (i in 1:4) {
+  x <- datasets::anscombe[[paste0("x", i)]]
+  y <- datasets::anscombe[[paste0("y", i)]]
+  plot(x = x, y = y, main = paste0(c("A", "B", "C", "D")[i], ":  r = ", round(cor(x, y), 2)),
+       pch = 19, col = "#F18F01", cex = 1.6, cex.main = 1.8, xlab = "x", ylab = "y",
+       xlim = c(3, 20), ylim = c(3, 13))
+  abline(a = 3, b = 0.5, col = "grey40", lty = 2)   # the same line y = 3 + 0.5 x in all four
+}
+```
+
+::: {.incremental}
+- **A**: una nube alargada alrededor de la recta: es lo que imaginamos al leer r = 0.82
+- **B**: los puntos forman una **curva** perfecta; Pearson solo mide relaciones lineales y no la ve
+- **C**: todos los puntos están en una recta perfecta (r = 1) **salvo uno**; ese valor atípico baja r a 0.82
+- **D**: x vale 8 en todos los puntos **salvo uno**; sin ese punto no habría ninguna relación
+- Conclusión: el mismo r puede esconder datos muy distintos: **mira siempre el gráfico**
+:::
+
+## Pregunta: ¿se relacionan ansiedad y bienestar? {.smaller data-f-vd="anxiety_post" data-f-vi="wellbeing_post"}
+
+<!-- code (shown, not run) + interpretation on the left, the plot itself on the right -->
+:::: columns
+::: {.column style="width: 46%;"}
+```{r}
+#| eval: false
+# eje y en funcion del eje x
+plot(formula = anxiety_post ~ wellbeing_post,
+     data = data_trial)
+```
+
+::: {.fragment style="font-size: 1.3em; margin-top: 1em;"}
+Parece haber una **relación negativa y lineal**: más bienestar, menos ansiedad.
+:::
+:::
+
+::: {.column style="width: 52%; padding-left: 2%;"}
+```{r}
+#| echo: false
+#| fig-width: 7
+#| fig-height: 5.5
+plot(formula = anxiety_post ~ wellbeing_post,
+     data = data_trial)
+```
+:::
+::::
+
+## Supuestos: normalidad con gráficos {.smaller}
+
+:::: columns
+::: {.column style="width: 46%;"}
+```{r}
+#| eval: false
+# histograma: forma de campana?
+hist(x = data_trial$anxiety_post)
+
+# QQ plot: puntos sobre la linea?
+qqnorm(y = data_trial$anxiety_post)
+qqline(y = data_trial$anxiety_post)
+```
+
+::: {.incremental style="font-size: 1.2em;"}
+- **Histograma**: forma de campana, simétrica
+- **QQ plot** (gráfico cuantil-cuantil): compara cada valor ordenado de nuestros datos con el que le correspondería si los datos fueran **exactamente normales**; si los puntos siguen la línea, los datos son compatibles con la normal
+:::
+:::
+
+::: {.column style="width: 52%; padding-left: 2%;"}
+```{r}
+#| echo: false
+#| fig-width: 8
+#| fig-height: 4
+par(mfrow = c(1, 2))
+hist(x = data_trial$anxiety_post, main = "Histograma", xlab = "anxiety_post")
+qqnorm(y = data_trial$anxiety_post, main = "QQ plot")
+qqline(y = data_trial$anxiety_post)
+```
+:::
+::::
+
+## Supuestos: normalidad {.smaller data-out-mark="/p-value [=<] [0-9.e-]+/g"}
+
+La correlación de **Pearson** asume que ambas variables siguen una distribución normal. Lo comprobamos con un **test formal** (Shapiro-Wilk), cuya $H_0$ es: los datos siguen una distribución normal.
+
+:::: columns
+::: {.column style="width: 49%;"}
+```{r}
+# Shapiro-Wilk: ansiedad post
+shapiro.test(x = data_trial$anxiety_post)
+```
+:::
+
+::: {.column style="width: 49%; padding-left: 2%;"}
+```{r}
+# Shapiro-Wilk: bienestar post
+shapiro.test(x = data_trial$wellbeing_post)
+```
+:::
+::::
+
+::: {.incremental}
+- p > 0.05 → no rechazamos $H_0$ → compatible con normalidad
+- p < 0.05 → rechazamos $H_0$ → desvío significativo → usar **Spearman**
+:::
+
+## `cor.test()` — con la fórmula {.smaller data-f-vi="anxiety_post|wellbeing_post" data-out-hl="-0.4354081|t = -8.3493|p-value = 0.000000000000002614|-0.5228684 -0.3388758"}
+
+:::: columns
+::: {.column style="width: 58%;"}
+```{r}
+# cor.test da r, t, p-valor e intervalo de confianza
+correlacion <- cor.test(
+  formula = ~ anxiety_post + wellbeing_post,
+  data    = data_trial,
+  method  = "pearson"
+)
+correlacion
+```
+:::
+
+::: {.column style="width: 40%; padding-left: 2%;"}
+En la correlación **no hay VD**: las dos variables están al mismo nivel, así que las dos van a la derecha de `~`.
+
+::: {.incremental}
+- **r** = coeficiente de correlación
+- **t** = estadístico de contraste
+- **p** = significación estadística
+- **CI** = rango plausible de valores para r
+:::
+:::
+::::
+
+## El poder de `$`: extraer valores del resultado {.smaller}
+
+:::: columns
+::: {.column style="width: 56%;"}
+El resultado de `cor.test()` es una **lista**: cada pieza tiene un nombre y se extrae con `$`, igual que una columna de un data frame (`data_trial$age`).
+
+```{r}
+# que piezas tiene el resultado
+names(correlacion)
+
+# extraer solo lo que nos interesa
+correlacion$estimate   # r
+correlacion$p.value    # p
+```
+:::
+
+::: {.column style="width: 42%; padding-left: 2%;"}
+![](img/dollar.jpeg){width="100%"}
+
+::: {.fragment style="margin-top: 0.6em;"}
+Lo volveremos a usar en el *t*-test: `shapiro.test(x = anxiety_post)$p.value`.
+:::
+:::
+::::
+
+## Si no hay normalidad: Spearman {data-f-vi="anxiety_post|wellbeing_post" data-hl="method  = \"spearman\"" data-out-mark="Spearman's rank correlation rho"}
+
+Misma fórmula; solo cambia el argumento `method`:
+
+```{r}
+# Spearman: basada en rangos, no asume normalidad
+correlacion_spearman <- cor.test(
+  formula = ~ anxiety_post + wellbeing_post,
+  data    = data_trial,
+  method  = "spearman"
+)
+correlacion_spearman
+```
+
+## `report::report()` — reportar la correlación {.smaller data-verbs="none"}
+
+```{r}
+# report() es parte de easystats
+library(easystats)
+
+# generar un resumen APA automaticamente
+report(x = correlacion)
+```
+
+. . .
+
+:::: callout-grande
+::: {.callout-tip}
+`report::report()` (paquete `easystats`) genera un texto listo para copiar en un artículo: incluye r, CI, p y tamaño del efecto automáticamente.
+:::
+::::
+
+## Correlaciones entre todas las variables {.smaller .code-tall data-obj="matriz_cor|matriz_p"}
+
+```{r}
+#| output-location: column
+#| fig-width: 6.5
+#| fig-height: 6.5
+# las cinco medidas post del ensayo
+medidas_post <- data_trial |>
+  select(ends_with("_post"))
+
+# matriz de correlaciones y sus p-valores
+matriz_cor <- cor(
+  x      = medidas_post,  # columnas a correlacionar
+  method = "pearson"      # o "spearman"
+)
+matriz_p <- corrplot::cor.mtest(
+  mat = medidas_post      # mismas columnas
+)$p                       # nos quedamos con los p
+
+# mapa de calor; X = no significativa
+corrplot::corrplot(
+  corr        = matriz_cor,  # matriz a dibujar
+  method      = "color",     # celdas de color
+  type        = "lower",     # triangulo inferior
+  diag        = FALSE,       # sin diagonal (r = 1)
+  addCoef.col = "black",     # escribe r en negro
+  p.mat       = matriz_p,    # p-valores
+  sig.level   = 0.05,        # umbral: p < .05
+  insig       = "pch",       # X si no significativa
+  tl.col      = "black"      # nombres en negro
+)
+```
+
+## Para un artículo: `sjPlot::tab_corr()` {.smaller}
+
+`corrplot()` sirve para **ver** las correlaciones; para la **tabla de un artículo**, `sjPlot::tab_corr()` da los coeficientes con estrellas de significación:
+
+```{r}
+#| results: asis
+# tabla de correlaciones lista para un manuscrito
+sjPlot::tab_corr(
+  data        = medidas_post,   # columnas a correlacionar
+  triangle    = "lower",        # solo el triángulo inferior
+  corr.method = "pearson"       # o "spearman"
+)
+```
+
+## Ejercicio 3 — correlación entre edad y ansiedad {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 8 minutos
+:::
+
+::: {.incremental .steps}
+1. Visualiza la distribución de `age` con un histograma (`hist()`) y un QQ plot (`qqnorm()` + `qqline()`)
+2. Comprueba la normalidad de `age` con `shapiro.test()`
+3. ¿Es normal? ¿Qué tipo de correlación debemos usar?
+4. Calcula la correlación entre `age` y `anxiety_post` con `cor.test()` y la fórmula `~ age + anxiety_post`, usando el método adecuado
+5. Genera el resumen APA con `report()`
+6. Visualiza la relación con `plot()` y la fórmula `anxiety_post ~ age`
+:::
+
+# Comparar dos grupos: `t.test()` {.section-slide .verb-section background-color="#43464B"}
+
+## Un poco de historia: "Student" y la cerveza Guinness
+
+:::: columns
+::: {.column style="width: 40%;"}
+![](img/gosset.jpg){height="470px"} ![](img/gosset_plaque.jpg){height="230px"}
+:::
+
+::: {.column style="width: 58%; padding-left: 2%; font-size: 0.9em;"}
+::: {.incremental}
+- **William Sealy Gosset** (1876-1937), químico; entró en **Guinness** (Dublín) en 1899 y llegó a cervecero jefe (1935, en la nueva fábrica de Londres)
+- Trabajaba con **pocas observaciones**: recuentos de levadura, ensayos con variedades de cebada
+- Los métodos de Karl Pearson se usaban con **cientos de observaciones**, donde la desviación típica de la muestra es prácticamente la real; con pocas observaciones esa estimación es incierta y esos métodos **subestiman el error**
+- Gosset obtuvo la distribución que incorpora esa incertidumbre (*The probable error of a mean*, *Biometrika*, 1908); con la corrección de Fisher se convirtió en la **distribución *t***
+- Después de que otro investigador de Guinness publicara información útil para la competencia, la empresa prohibió publicar con el nombre real: Gosset firmó como **"Student"**, y por eso hablamos del ***t* de Student**
+:::
+:::
+::::
+
+## Tres *t*-tests {.smaller}
+
+::: {.rows-fragment .steps}
+```{=html}
+<table class="tabla-apa">
+<colgroup><col style="width: 17%;"><col style="width: 19%;"><col style="width: 24%;"><col style="width: 40%;"></colgroup>
+<thead><tr><th><em>t</em>-test</th><th>Pregunta</th><th>Ejemplo en el RCT</th><th>Código en R</th></tr></thead>
+<tbody>
+<tr><td>Una muestra</td><td>¿La media difiere de un valor de referencia?</td><td>¿La ansiedad pre difiere de 10 (punto de corte del GAD-7)?</td><td><code>t.test(formula = <span class="f-vd">anxiety_pre</span> ~ 1,</code><br><code>data = data_trial, mu = 10)</code></td></tr>
+<tr><td>Muestras independientes</td><td>¿Difieren dos grupos?</td><td>Farmacológico frente a control en ansiedad pre (basal)</td><td><code>t.test(formula = <span class="f-vd">anxiety_pre</span> ~ <span class="f-vi">group</span>,</code><br><code>data = datos_2grupos)</code></td></tr>
+<tr><td>Muestras relacionadas (pareado)</td><td>¿Cambia el mismo paciente?</td><td>Ansiedad pre frente a post</td><td><code>t.test(formula = Pair(<span class="f-vd">anxiety_pre</span>, <span class="f-vd">anxiety_post</span>) ~ 1,</code><br><code>data = data_trial)</code></td></tr>
+</tbody>
+</table>
+```
+:::
+
+::: {.fragment}
+Hoy hacemos el de **muestras independientes**.
+:::
+
+::: {.fragment style="font-size: 0.85em; color: #6c757d;"}
+El pareado usa formato **ancho** (una fila por paciente) y `Pair()`: desde R 4.4, `t.test()` no acepta `paired = TRUE` con una fórmula, porque emparejaba las filas por su orden y no por paciente.
+:::
+
+## Pregunta: ¿difieren los grupos farmacológico y control antes del tratamiento? {.smaller}
+
+El *t*-test compara **dos** grupos: nos quedamos con un subconjunto de nuestros datos.
+
+:::: columns
+::: {.column style="width: 56%;"}
+```{r}
+# solo farmacologico y control
+datos_2grupos <- data_trial |>
+  filter(group %in% c("pharmacological", "control"))
+
+# comprobar: dos grupos de 100 pacientes
+pacientes_2grupos <- datos_2grupos |>
+  count(group)
+pacientes_2grupos
+```
+:::
+
+::: {.column style="width: 42%; padding-left: 2%;"}
+::: {.callout-note}
+## ¿Qué esperamos?
+Que **no** haya diferencias en la ansiedad basal (pre): la asignación aleatoria debería dejar los grupos equivalentes antes del tratamiento.
+:::
+:::
+::::
+
+## Paso 1: descriptivos por grupo {data-out-mark="/(?<=[0-9] +)[0-9]+[.][0-9]+(?= +[0-9.]+ *$)/gm"}
+
+```{r}
+# media, desviacion tipica y n por grupo
+descriptivos_2grupos <- datos_2grupos |>
+  summarise(
+    n     = n(),
+    media = round(mean(anxiety_pre), 2),
+    sd    = round(sd(anxiety_pre), 2),
+    .by   = group
+  )
+descriptivos_2grupos
+```
+
+## Paso 2: visualizar {.smaller data-f-vd="anxiety_pre" data-f-vi="group"}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.6
+#| fig-align: center
+# ansiedad pre en funcion del grupo
+boxplot(formula = anxiety_pre ~ group,
+        data = datos_2grupos)
+```
+
+## Paso 3: supuestos (1/3): normalidad con gráficos {.smaller}
+
+:::: columns
+::: {.column style="width: 46%;"}
+```{r}
+#| eval: false
+# un subconjunto por grupo
+farmaco_g <- datos_2grupos |>
+  filter(group == "pharmacological")
+control_g <- datos_2grupos |>
+  filter(group == "control")
+
+# histograma y QQ plot de cada grupo
+hist(x = farmaco_g$anxiety_pre)
+qqnorm(y = farmaco_g$anxiety_pre)
+qqline(y = farmaco_g$anxiety_pre)
+hist(x = control_g$anxiety_pre)
+qqnorm(y = control_g$anxiety_pre)
+qqline(y = control_g$anxiety_pre)
+```
+:::
+
+::: {.column style="width: 52%; padding-left: 2%;"}
+```{r}
+#| echo: false
+#| fig-width: 8
+#| fig-height: 6.4
+par(mfrow = c(2, 2), mar = c(4, 4, 3, 1))
+for (g in c("pharmacological", "control")) {
+  v <- datos_2grupos$anxiety_pre[datos_2grupos$group == g]
+  hist(x = v, main = paste(g, "- histograma"), xlab = "anxiety_pre")
+  qqnorm(y = v, main = paste(g, "- QQ plot"))
+  qqline(y = v)
+}
+```
+:::
+::::
+
+::: {.fragment style="margin-top: -0.4em;"}
+En **cada grupo** buscamos forma de campana y puntos sobre la línea, pero a ojo no siempre está claro: lo comprobamos con una **prueba formal** (Shapiro-Wilk)
+:::
+
+## Paso 3: supuestos (2/3): homogeneidad de varianzas {.smaller}
+
+::: {.definicion}
+**Homogeneidad de varianzas**: la dispersión de la VD (su varianza) es parecida en todos los grupos. El *t*-test clásico de Student la asume; el de **Welch**, que R usa por defecto, no.
+:::
+
+```{r}
+#| echo: false
+#| fig-width: 14
+#| fig-height: 3.8
+# two groups with the same means in both panels; only the spread changes
+par(mfrow = c(1, 2), mar = c(3, 1, 3, 1))
+for (sd_b in c(1, 2.5)) {
+  curve(dnorm(x, mean = 0, sd = 1), from = -8, to = 10, lwd = 3, col = "#2E86AB",
+        ylim = c(0, 0.42), yaxt = "n", xlab = "", ylab = "", bty = "n",
+        main = if (sd_b == 1) "Varianzas parecidas" else "Varianzas distintas", cex.main = 1.8)
+  curve(dnorm(x, mean = 3, sd = sd_b), lwd = 3, col = "#F18F01", add = TRUE)
+  legend("topright", legend = c("grupo A", "grupo B"), col = c("#2E86AB", "#F18F01"), lwd = 3, bty = "n")
+}
+```
+
+::: {.incremental}
+- **A ojo**: en el boxplot del paso 2, cajas de altura parecida
+- **Prueba formal**: el test de Levene, $H_0$: las varianzas son iguales
+:::
+
+## Paso 3: supuestos (3/3): tests {.smaller data-f-vd="anxiety_pre" data-f-vi="group" data-out-mark="/-?[0-9]+[.][0-9]+(?= *$)/gm"}
+
+:::: columns
+::: {.column style="width: 49%;"}
+```{r}
+# normalidad dentro de cada grupo
+# p_sw = p-valor de Shapiro-Wilk
+# ($p.value extrae solo el p-valor del test)
+normalidad_2grupos <- datos_2grupos |>
+  summarise(
+    p_sw = shapiro.test(x = anxiety_pre)$p.value,
+    .by = group
+  )
+normalidad_2grupos
+```
+:::
+
+::: {.column style="width: 49%; padding-left: 2%;"}
+```{r}
+# homogeneidad de varianzas (Levene)
+# H0: las varianzas son iguales
+# en leveneTest() la formula va en el argumento y
+resultado_levene <- leveneTest(
+  y    = anxiety_pre ~ group,
+  data = datos_2grupos
+)
+resultado_levene
+```
+:::
+::::
+
+::: {.incremental}
+- Shapiro-Wilk p > 0.05 en los dos grupos → compatible con normalidad
+- Levene p > 0.05 → no hay evidencia de que las varianzas difieran (no demuestra que sean iguales)
+:::
+
+## Paso 4: `t.test()` {.smaller data-f-vd="anxiety_pre" data-f-vi="group" data-out-hl="Welch Two Sample t-test|/t = [^,]+, df = [^,]+, p-value [=<] [0-9.e-]+/|/-?[0-9.]+ +-?[0-9.]+(?=[^a-z]*sample)/|/[0-9.]+ +[0-9.]+ *$/"}
+
+:::: columns
+::: {.column style="width: 62%;"}
+```{r}
+# t-test de muestras independientes
+resultado_t <- t.test(formula = anxiety_pre ~ group,
+                      data = datos_2grupos)
+resultado_t
+```
+:::
+
+::: {.column style="width: 36%; padding-left: 2%;"}
+::: {.incremental}
+- Por defecto, R usa el *t*-test de **Welch** (`var.equal = FALSE`): no necesita varianzas iguales
+- **t**, **df** y **p**: el contraste
+- **95 percent confidence interval**: IC de la diferencia de medias (control − farmacológico, por orden alfabético)
+- **mean in group**: la media de cada grupo
+:::
+:::
+::::
+
+## Paso 5: tamaño del efecto {data-f-vd="anxiety_pre" data-f-vi="group" data-out-mark="/^-?[0-9]+[.][0-9]+(?= +[|])/m"}
+
+```{r}
+# d de Cohen: diferencia de medias en unidades de desviacion tipica
+# en cohens_d() el argumento de la formula se llama x
+tamano_efecto <- cohens_d(x = anxiety_pre ~ group, data = datos_2grupos)
+tamano_efecto
+```
+
+::: {.incremental}
+- Referencias de Cohen (1988): |d| ≈ 0.2 pequeño, 0.5 mediano, 0.8 grande
+- El signo indica la dirección: primer grupo (control) menos segundo (farmacológico), por orden alfabético
+:::
+
+## Paso 6: `report::report()` — reportar el *t*-test {.smaller data-out-mark="/statistically[^a-z]+(not[^a-z]+)?significant/g;;/Cohen.s d = -?[0-9.]+/"}
+
+```{r}
+# resumen APA; con data = el tamano del efecto se calcula a partir de los datos
+report(x = resultado_t, data = datos_2grupos)
+```
+
+## Ejercicio 4 — farmacológico frente a control {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 12 minutos
+:::
+
+Mismos grupos, ahora **después** del tratamiento: ¿difiere la ansiedad post entre el grupo **farmacológico** y el **control**?
+
+::: {.incremental .steps}
+1. Crea `datos_farmaco` con solo los grupos `"pharmacological"` y `"control"`
+2. Calcula n, media y desviación típica de `anxiety_post` por grupo
+3. Visualiza con `boxplot()` y la fórmula `anxiety_post ~ group`
+4. Comprueba los supuestos: histograma y QQ plot de cada grupo, `shapiro.test()` (por grupo) y `leveneTest()`
+5. Haz el *t*-test con `t.test()`
+6. Calcula el tamaño del efecto con `cohens_d()` y genera el resumen con `report()`
+:::
+
+## Resumen del bloque 2
+
+::: {.rain .b2}
+<div class="rain-col"><div class="tile"><span>La fórmula en R: <code>VD ~ VI</code></span></div><div class="rain-drops fragment"><code class="chip chip-new">VD ~ VI</code><code class="chip chip-new">+</code><code class="chip chip-new">&#42;</code><code class="chip chip-new">~ 1</code></div></div>
+<div class="rain-col"><div class="tile"><span>Correlación: <code>cor.test()</code></span></div><div class="rain-drops fragment"><code class="chip">plot()</code><code class="chip chip-new">shapiro.test()</code><code class="chip chip-new">cor.test()</code><code class="chip chip-new">method = &quot;spearman&quot;</code><code class="chip">&#36;</code><code class="chip chip-new">report()</code><code class="chip chip-new">interpret_r()</code><code class="chip chip-new">cor()</code><code class="chip chip-new">corrplot()</code><code class="chip chip-new">tab_corr()</code></div></div>
+<div class="rain-col"><div class="tile"><span>Comparar dos grupos: <code>t.test()</code></span></div><div class="rain-drops fragment"><code class="chip">filter()</code><code class="chip">%in%</code><code class="chip">boxplot()</code><code class="chip chip-new">leveneTest()</code><code class="chip chip-new">t.test()</code><code class="chip chip-new">cohens_d()</code></div></div>
+:::
+
+::: {style="font-size: 0.6em; color: #6c757d; margin-top: 0.8em;"}
+Con borde naranja: funciones **nuevas** de este bloque.
+:::

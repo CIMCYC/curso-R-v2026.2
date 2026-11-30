@@ -1,0 +1,680 @@
+---
+title: "Introducción a la programación y análisis de datos en R"
+subtitle: "Día 3 · Bloque 3 — ANOVA de una vía y ANOVA mixto: aov_car()"
+author:
+  - name: "Filip Andras"
+    affiliations:
+      - name: "CIMCYC — Universidad de Granada"
+date: "2026-10-23"
+date-format: "D MMMM YYYY"
+lang: es
+format:
+  revealjs:
+    theme: [simple, custom.scss]
+    slide-number: "c/t"
+    width: 1600
+    height: 900
+    margin: 0.1
+    center: false
+    controls: true
+    transition: none
+    background-transition: none
+    code-overflow: wrap
+    code-fold: false
+    highlight-style: a11y-light
+    scrollable: true
+    footer: "Día 3 · Bloque 3 · Filip Andras · CIMCYC, Universidad de Granada"
+    include-after-body: [title_logos.html, row_fragments.html, breadcrumb.html, verb_highlight.html]
+    chalkboard: false
+    embed-resources: true
+execute:
+  echo: true
+  eval: true
+  warning: false
+  message: false
+# Student version of the deck: the solution slides of the exercises are removed.
+---
+
+
+```{r}
+#| echo: false
+#| eval: true
+library(tidyverse)
+library(here)       # rutas desde la raiz del proyecto
+library(car)        # leveneTest()
+library(effectsize) # eta_squared()
+library(report)     # report() (parte de easystats)
+library(afex)       # aov_car()
+library(emmeans)    # emmeans(), pairs(), emmip()
+options(scipen = 999, width = 120)
+data_trial <- read_csv(here("data", "raw_data", "data_clinical_trial.csv"))
+```
+
+## Mapa del día 3 {.mapa-dia .current-b3}
+
+{{< include _mapa_dia3.qmd >}}
+
+# Más de dos grupos: ANOVA {.section-slide background-color="#43464B"}
+
+## Un poco de historia: Fisher y la varianza
+
+:::: columns
+::: {.column style="width: 32%;"}
+![](img/fisher.gif){height="520px"}
+:::
+
+::: {.column style="width: 66%; padding-left: 2%; font-size: 0.9em;"}
+::: {.incremental}
+- **Ronald A. Fisher** (1890-1962), estadístico y genetista; desde 1919 en la **Rothamsted Experimental Station** (Inglaterra), el centro de investigación agrícola más antiguo del mundo
+- Tenía que comparar el rendimiento de **muchas variedades de cultivo** a la vez; el *t*-test de Student solo sirve para **dos** grupos
+- Su solución: no comparar las medias una a una, sino **descomponer la varianza total** en la parte que explican los grupos y la que no → **AN**alysis **O**f **VA**riance
+- Lo publicó en *Statistical Methods for Research Workers* (1925); el estadístico se llama *F* en su honor
+:::
+:::
+::::
+
+## La lógica: señal frente a ruido {.smaller}
+
+$$F = \frac{\text{varianza ENTRE grupos (señal)}}{\text{varianza DENTRO de los grupos (ruido)}}$$
+
+:::: columns
+::: {.column style="width: 49%;"}
+![**Entre grupos**: ¿cuánto difieren las medias de los grupos?](img/between_variation.png){height="330px"}
+:::
+
+::: {.column style="width: 49%; padding-left: 2%;"}
+![**Dentro de los grupos**: ¿cuánto varían los pacientes de un mismo grupo?](img/within_variation.png){height="330px"}
+:::
+::::
+
+::: {.incremental}
+- Si $F \approx 1$: las medias no difieren más de lo que esperaríamos por azar
+- Si $F \gg 1$: las diferencias entre grupos superan al ruido → hay efecto
+:::
+
+## ¿Qué pinta tiene una *F* alta y una *F* baja?
+
+:::: columns
+::: {.column style="width: 49%;"}
+![***F* alta** — medias separadas, poca variabilidad interna: la señal supera al ruido](img/snr_high.png)
+:::
+
+::: {.column style="width: 49%; padding-left: 2%;"}
+![***F* baja** — medias cercanas, mucha variabilidad interna: el ruido enmascara la señal](img/snr_low.png)
+:::
+::::
+
+## Cuando la señal supera al ruido {.smaller}
+
+Tres grupos (n = 10 cada uno, mismo ruido en todos los fotogramas) cuyas medias se van separando. A la derecha, la *F* observada avanza por la distribución *F*(2, 27) bajo $H_0$: cuando cruza la *F* crítica (3.35), el p-valor baja de .05. Con pocos datos hace falta mucha separación para que la señal supere al ruido.
+
+![](img/anova_f_animacion.gif){.nostretch fig-align="center" width="70%"}
+
+## Del *t*-test al ANOVA {.smaller data-f-vd="anxiety_pre" data-f-vi="group"}
+
+Con **dos** grupos, el ANOVA y el *t*-test de Student dan el mismo resultado: $F = t^2$.
+
+:::: columns
+::: {.column style="width: 45%;"}
+```{r}
+# los dos grupos del bloque 2
+datos_2grupos <- data_trial |>
+  filter(group %in% c("pharmacological",
+                      "control"))
+
+# t de Student (varianzas iguales) al cuadrado
+# $statistic extrae el valor t del resultado
+t_student <- t.test(
+  formula   = anxiety_pre ~ group,
+  data      = datos_2grupos,
+  var.equal = TRUE
+)
+t_student$statistic^2
+```
+:::
+
+::: {.column style="width: 53%; padding-left: 2%;"}
+```{r}
+# ANOVA con los mismos dos grupos
+anova_2grupos <- aov_car(
+  formula = anxiety_pre ~ group + Error(patient_id),
+  data    = datos_2grupos
+)
+anova_2grupos
+```
+:::
+::::
+
+::: {.fragment}
+El ANOVA **generaliza** el *t*-test a más de dos grupos: primero pregunta si **alguna** media difiere (prueba *ómnibus*) y después, si procede, **cuáles** (post-hoc).
+:::
+
+## Tres ANOVAs {.smaller}
+
+::: {.rows-fragment .steps}
+```{=html}
+<table class="tabla-apa">
+<colgroup><col style="width: 15%;"><col style="width: 19%;"><col style="width: 24%;"><col style="width: 42%;"></colgroup>
+<thead><tr><th>ANOVA</th><th>Pregunta</th><th>Ejemplo en el RCT</th><th>Código en R</th></tr></thead>
+<tbody>
+<tr><td>Una vía (<em>between</em>)</td><td>¿Difieren <em>k</em> grupos?</td><td>CBT, farmacológico y control en ansiedad pre</td><td><code>aov_car(formula = <span class="f-vd">anxiety_pre</span> ~ <span class="f-vi">group</span> + Error(<span class="f-id">patient_id</span>),</code><br><code>data = data_trial)</code></td></tr>
+<tr><td>Medidas repetidas (<em>within</em>)</td><td>¿Cambia el mismo paciente entre momentos?</td><td>Ansiedad pre frente a post, un solo grupo</td><td><code>aov_car(formula = <span class="f-vd">anxiety</span> ~ <span class="f-vi">momento</span> + Error(<span class="f-id">patient_id</span>/<span class="f-vi">momento</span>),</code><br><code>data = datos_largo)</code></td></tr>
+<tr><td>Mixto (<em>between</em> × <em>within</em>)</td><td>¿El cambio depende del grupo?</td><td>Ansiedad pre frente a post en los tres grupos</td><td><code>aov_car(formula = <span class="f-vd">anxiety</span> ~ <span class="f-vi">group</span> * <span class="f-vi">momento</span> + Error(<span class="f-id">patient_id</span>/<span class="f-vi">momento</span>),</code><br><code>data = datos_largo)</code></td></tr>
+</tbody>
+</table>
+```
+:::
+
+::: {.fragment}
+Hoy: el de **una vía** (juntos y en el Ejercicio 5) y el **mixto** (juntos).
+:::
+
+::: {.fragment style="font-size: 0.85em; color: #6c757d;"}
+`Error()` le dice a R quién es cada paciente: `Error(patient_id)` = una medida por paciente; `Error(patient_id/momento)` = varias medidas (`momento`) **dentro** de cada paciente. Los diseños *within* y mixto necesitan el formato **largo**.
+:::
+
+## ¿Por qué `aov_car()` y no `aov()`? {.smaller data-verbs="none"}
+
+| Función | Paquete | Sumas de cuadrados | Medidas repetidas | Esfericidad |
+|---------|---------|--------------------|-------------------|-------------|
+| `aov()` | base R | Tipo I (depende del orden de los factores) | No (solo *between*) | No |
+| `car::Anova()` | car | Tipo II / III | No directamente | No |
+| **`afex::aov_car()`** | **afex** | **Tipo III** (correcto con grupos desiguales) | **Sí** | **Greenhouse-Geisser automática** |
+
+::: {.fragment}
+::: {.callout-tip}
+`aov_car()` usa la **misma fórmula** que `t.test()` y `boxplot()`, maneja medidas repetidas y se integra con `emmeans` para los post-hoc. Para los tipos de sumas de cuadrados, ver Navarro, [*Learning Statistics with R*, cap. 16.10](https://learningstatisticswithr.com/book/anova2.html).
+:::
+:::
+
+# ANOVA de una vía: `aov_car()` {.section-slide .verb-section background-color="#43464B"}
+
+## Pregunta: ¿difieren los tres grupos antes del tratamiento? {.smaller}
+
+En el bloque 2 comparamos **dos** grupos con `t.test()`; con **tres**, el ANOVA de una vía.
+
+:::: columns
+::: {.column style="width: 56%;"}
+```{r}
+# los tres grupos del ensayo
+pacientes_por_grupo <- data_trial |>
+  count(group)
+pacientes_por_grupo
+```
+:::
+
+::: {.column style="width: 42%; padding-left: 2%;"}
+::: {.callout-note}
+## ¿Qué esperamos?
+Que **no** haya diferencias en la ansiedad basal (pre): la asignación aleatoria debería dejar los tres grupos equivalentes antes del tratamiento.
+:::
+:::
+::::
+
+## Paso 1: descriptivos por grupo {data-out-mark="/(?<=[0-9] +)[0-9]+[.][0-9]+(?= +[0-9.]+ *$)/gm"}
+
+```{r}
+# media, desviacion tipica y n por grupo
+descriptivos_basal <- data_trial |>
+  summarise(
+    n     = n(),
+    media = round(mean(anxiety_pre), 2),
+    sd    = round(sd(anxiety_pre), 2),
+    .by   = group
+  )
+descriptivos_basal
+```
+
+## Paso 2: visualizar {.smaller data-f-vd="anxiety_pre" data-f-vi="group"}
+
+```{r}
+#| fig-width: 11
+#| fig-height: 4.6
+#| fig-align: center
+# ansiedad pre en funcion del grupo
+boxplot(formula = anxiety_pre ~ group,
+        data = data_trial)
+```
+
+## Paso 3: ajustar el ANOVA con `aov_car()` {.smaller data-f-vd="anxiety_pre" data-f-vi="group" data-f-id="patient_id" data-out-hl="2, 297|2.73 +|.018|.067"}
+
+:::: columns
+::: {.column style="width: 58%;"}
+```{r}
+#| output-location: fragment
+# ANOVA de una via
+# Error(patient_id): una medida por paciente
+# include_aov = TRUE: guarda tambien el aov clasico
+#   (lo necesita report() mas adelante)
+anova_basal <- aov_car(
+  formula     = anxiety_pre ~ group + Error(patient_id),
+  data        = data_trial,
+  include_aov = TRUE
+)
+anova_basal
+```
+:::
+
+::: {.column style="width: 40%; padding-left: 2%;"}
+::: {.incremental}
+- **df**: 2 (grupos − 1) y 297 (pacientes − grupos)
+- **F**: señal / ruido
+- **ges**: tamaño del efecto (η² generalizado)
+- **p.value**: la probabilidad de una *F* así de grande si las tres medias fueran iguales
+:::
+:::
+::::
+
+::: {.fragment style="font-size: 0.85em; color: #6c757d;"}
+Ajustamos el modelo **antes** de comprobar los supuestos porque estos se evalúan sobre sus **residuos**.
+:::
+
+## ¿Dónde cae nuestra *F*? {.smaller data-out-mark="/3[.]0[0-9]+/;;/0[.]06[0-9]+/"}
+
+:::: columns
+::: {.column style="width: 55%;"}
+```{r}
+#| echo: false
+#| fig-width: 8
+#| fig-height: 5.2
+# F distribution under H0 for df = (2, 297): critical value (5 % tail) and the observed F
+f_obs     <- anova_basal$anova_table$F
+f_critico <- qf(p = 0.95, df1 = 2, df2 = 297)
+x        <- seq(0, 7, length.out = 700)
+densidad <- df(x, df1 = 2, df2 = 297)
+par(mar = c(4.5, 4.5, 3, 1), cex = 1.25)
+plot(x, densidad, type = "l", lwd = 3, yaxs = "i", ylim = c(0, 1.05),
+     xlab = "F", ylab = "Densidad", main = "Distribucion F(2, 297) si H0 fuera cierta")
+zona_p <- x >= f_obs
+polygon(c(f_obs, x[zona_p], 7), c(0, densidad[zona_p], 0),
+        col = adjustcolor("#2E86AB", 0.30), border = NA)
+zona_5 <- x >= f_critico
+polygon(c(f_critico, x[zona_5], 7), c(0, densidad[zona_5], 0),
+        col = adjustcolor("#F18F01", 0.65), border = NA)
+abline(v = f_critico, lty = 2, lwd = 2, col = "#F18F01")
+abline(v = f_obs, lwd = 3, col = "#2E86AB")
+text(f_critico, 0.62, paste0("F critica = ", round(f_critico, 2), "\n(deja el 5 % a la derecha)"),
+     pos = 4, col = "#F18F01")
+text(f_obs, 0.90, paste0("nuestra F = ", round(f_obs, 2)), pos = 2, col = "#2E86AB")
+text(4.2, 0.12, paste0("p = ", round(pf(f_obs, 2, 297, lower.tail = FALSE), 3),
+                       " = area a la derecha\nde nuestra F"), col = "#2E86AB")
+```
+:::
+
+::: {.column style="width: 43%; padding-left: 2%;"}
+```{r}
+# F critica: deja el 5 % a la derecha
+qf(p = 0.95, df1 = 2, df2 = 297)
+
+# p-valor: area a la derecha de la F
+# ($ saca la F de la tabla del modelo)
+pf(q   = anova_basal$anova_table$F,
+   df1 = 2, df2 = 297,
+   lower.tail = FALSE)
+```
+
+::: {.incremental}
+- La curva: cómo se repartiría *F* si $H_0$ fuera cierta (las tres medias iguales)
+- Zona naranja: el 5 % más extremo; empieza en la *F* crítica
+- Nuestra *F* queda a la **izquierda** de la crítica: no entra en la zona de rechazo
+- El **p-valor** es el área a la derecha de nuestra *F*: .067 > .05
+:::
+:::
+::::
+
+## Paso 4: supuestos (1/2): normalidad de los residuos {.smaller}
+
+::: {.definicion}
+Un **residuo** es lo que el modelo no explica: la puntuación de cada paciente menos la media de su grupo. El ANOVA supone que los **residuos** siguen una distribución normal.
+:::
+
+:::: columns
+::: {.column style="width: 49%;"}
+```{r}
+#| fig-width: 6
+#| fig-height: 3.6
+# histograma de los residuos
+hist(x = residuals(anova_basal))
+```
+:::
+
+::: {.column style="width: 49%; padding-left: 2%;"}
+```{r}
+#| fig-width: 6
+#| fig-height: 3.6
+# QQ plot de los residuos
+qqnorm(y = residuals(anova_basal))
+qqline(y = residuals(anova_basal))
+```
+:::
+::::
+
+## Paso 4: supuestos (2/2): tests {.smaller data-f-vd="anxiety_pre" data-f-vi="group" data-out-mark="/p-value [=<] [0-9.e-]+/g;;/-?[0-9]+[.][0-9]+(?= *$)/gm"}
+
+:::: columns
+::: {.column style="width: 49%;"}
+```{r}
+# normalidad de los residuos (Shapiro-Wilk)
+shapiro.test(x = residuals(anova_basal))
+```
+:::
+
+::: {.column style="width: 49%; padding-left: 2%;"}
+```{r}
+# homogeneidad de varianzas (Levene)
+# H0: las varianzas de los tres grupos son iguales
+levene_basal <- leveneTest(
+  y    = anxiety_pre ~ group,
+  data = data_trial
+)
+levene_basal
+```
+:::
+::::
+
+::: {.incremental}
+- Shapiro-Wilk p > 0.05 → los residuos son compatibles con la normalidad (con 300 pacientes, mira también el QQ plot)
+- Levene p > 0.05 → no hay evidencia de que las varianzas difieran (no demuestra que sean iguales)
+:::
+
+## Paso 5: interpretar la tabla {.smaller}
+
+::: {.incremental}
+- $H_0$: $\mu_{CBT} = \mu_{farmacológico} = \mu_{control}$ — las tres medias basales son iguales
+- $H_1$: al menos una media difiere de las demás
+- Resultado: *F*(2, 297) = 2.73, **p = .067** → **no significativo**: no rechazamos $H_0$
+- No hay evidencia de diferencias basales entre grupos: la aleatorización funcionó
+:::
+
+::: {.fragment}
+::: {.callout-important}
+## Sin ómnibus significativo, no hay post-hoc
+Las comparaciones por pares solo se hacen cuando el ANOVA es significativo. Si no lo es, hacerlas aumenta la probabilidad de un falso positivo y no está justificado.
+:::
+:::
+
+## Paso 6: tamaño del efecto {.smaller data-out-mark="/(?<=group +[|] )[0-9]+[.][0-9]+/"}
+
+```{r}
+# eta cuadrado: proporcion de la varianza de la VD explicada por el factor
+eta_squared(model = anova_basal)
+```
+
+::: {.incremental}
+- Es la columna **ges** de la tabla de `aov_car()`: con un solo factor, η² generalizado = η²
+- Referencias de Cohen (1988): 0.01 pequeño, 0.06 mediano, 0.14 grande
+:::
+
+## Paso 7: `report::report()` — reportar el ANOVA {.smaller data-out-mark="/statistically[^a-z]+(not[^a-z]+)?significant/g;;/Eta2 = [0-9.]+/"}
+
+```{r}
+# resumen APA sobre el aov clasico guardado dentro del modelo
+report(x = anova_basal$aov)
+```
+
+:::: callout-grande
+::: {.callout-tip}
+`report()` todavía no admite objetos de `afex`; por eso pedimos `include_aov = TRUE` en `aov_car()` y le pasamos `anova_basal$aov`.
+:::
+::::
+
+## Ejercicio 5 — ANOVA después del tratamiento {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 12 minutos
+:::
+
+Mismo flujo que el ANOVA basal, ahora con `anxiety_post`: ¿difieren los tres grupos **después** del tratamiento?
+
+::: {.incremental .steps}
+1. Calcula n, media y desviación típica de `anxiety_post` por grupo
+2. Visualiza con `boxplot()` y la fórmula `anxiety_post ~ group`
+3. Ajusta el ANOVA con `aov_car()` (`include_aov = TRUE`) y guárdalo en `anova_post`
+4. Supuestos: histograma, QQ plot y `shapiro.test()` de los residuos; `leveneTest()`
+5. ¿Es significativo `group`? Si lo es: post-hoc con `emmeans()` + `pairs()` (Holm)
+6. Tamaño del efecto con `eta_squared()` y resumen con `report()` sobre `anova_post$aov`
+:::
+
+# ANOVA mixto: grupo × momento {.section-slide background-color="#43464B"}
+
+## Un factor *between* y un factor *within* {.smaller}
+
+::: {.rows-fragment .steps}
+```{=html}
+<table class="tabla-apa">
+<colgroup><col style="width: 18%;"><col style="width: 22%;"><col style="width: 60%;"></colgroup>
+<thead><tr><th>Factor</th><th>Tipo</th><th>Por qué</th></tr></thead>
+<tbody>
+<tr><td><code><span class="f-vi">group</span></code></td><td><em>between</em> (entre-sujetos)</td><td>Cada paciente está en <strong>un solo</strong> grupo: CBT, farmacológico o control</td></tr>
+<tr><td><code><span class="f-vi">momento</span></code></td><td><em>within</em> (intra-sujeto)</td><td>Cada paciente se mide <strong>dos veces</strong>: pre y post (hoy ignoramos el seguimiento)</td></tr>
+</tbody>
+</table>
+```
+:::
+
+::: {.incremental}
+- El ANOVA de una vía miró **un momento** → ignora el cambio
+- El ANOVA mixto combina los dos factores y hace la pregunta clave: **¿el cambio pre → post depende del grupo?** Eso es la **interacción** `group:momento`
+:::
+
+## Formato largo: una fila por medida {.smaller}
+
+:::: columns
+::: {.column style="width: 56%;"}
+```{r}
+# de ancho a largo: una fila por medida
+datos_largo <- data_trial |>
+  select(patient_id, group,
+         anxiety_pre, anxiety_post) |>
+  pivot_longer(
+    cols         = c(anxiety_pre, anxiety_post),
+    names_to     = "momento",
+    values_to    = "anxiety",
+    # quita el prefijo: "anxiety_pre" -> "pre"
+    names_prefix = "anxiety_"
+  ) |>
+  # factor() fija el orden: pre antes que post
+  mutate(momento = factor(momento,
+                          levels = c("pre", "post")))
+
+# 300 pacientes x 2 momentos = 600 filas
+nrow(datos_largo)
+```
+:::
+
+::: {.column style="width: 42%; padding-left: 2%;"}
+```{r}
+head(datos_largo)
+```
+
+::: {.fragment}
+Lo mismo que hicimos en el **bloque 1**: los diseños con medidas repetidas necesitan **una fila por medida**.
+:::
+:::
+::::
+
+## ¿Qué es una interacción?
+
+El efecto de un factor **depende del nivel** del otro: ¿el cambio pre → post es **distinto** según el grupo?
+
+```{r}
+#| echo: false
+#| fig-width: 12
+#| fig-height: 4.6
+#| fig-align: center
+# two made-up patterns: same drop in both groups vs. a drop that depends on the group
+par(mfrow = c(1, 2), mar = c(4, 4.5, 3, 1), cex = 1.3)
+momentos <- c(1, 2)
+plot(momentos, c(15, 11), type = "b", pch = 19, lwd = 3, col = "#2E86AB", ylim = c(9, 16),
+     xaxt = "n", xlab = "", ylab = "Ansiedad", main = "SIN interaccion: lineas paralelas")
+lines(momentos, c(14, 10), type = "b", pch = 19, lwd = 3, col = "#F18F01")
+axis(1, at = momentos, labels = c("pre", "post"))
+legend("topright", legend = c("grupo A", "grupo B"), col = c("#2E86AB", "#F18F01"), lwd = 3, bty = "n")
+plot(momentos, c(15, 10.5), type = "b", pch = 19, lwd = 3, col = "#2E86AB", ylim = c(9, 16),
+     xaxt = "n", xlab = "", ylab = "Ansiedad", main = "CON interaccion: lineas NO paralelas")
+lines(momentos, c(15, 14.5), type = "b", pch = 19, lwd = 3, col = "#F18F01")
+axis(1, at = momentos, labels = c("pre", "post"))
+legend("topright", legend = c("grupo A", "grupo B"), col = c("#2E86AB", "#F18F01"), lwd = 3, bty = "n")
+```
+
+::: {.incremental}
+- **Paralelas**: los dos grupos cambian **igual** → no hay interacción (solo efectos principales)
+- **No paralelas**: el cambio **depende** del grupo → hay interacción
+:::
+
+## La fórmula del ANOVA mixto {.smaller data-f-vd="anxiety" data-f-vi="group|momento" data-f-id="patient_id"}
+
+```{r}
+#| eval: false
+aov_car(formula = anxiety ~ group * momento + Error(patient_id/momento),
+        data    = datos_largo)
+```
+
+::: {.incremental}
+- `anxiety ~ group * momento`: el `*` pide los dos **efectos principales** y la **interacción** (`group:momento`)
+- `Error(patient_id/momento)`: las medidas de `momento` están **dentro** de cada `patient_id` (medidas repetidas)
+- `data = datos_largo`: una fila por medida
+:::
+
+## `aov_car()`: ajustar el ANOVA mixto {.smaller data-f-vd="anxiety" data-f-vi="group|momento" data-f-id="patient_id" data-out-mark="/group:momento.*$/m"}
+
+```{r}
+# ANOVA mixto: group (between) x momento (within)
+anova_mixto <- aov_car(
+  formula = anxiety ~ group * momento + Error(patient_id/momento),
+  data    = datos_largo
+)
+anova_mixto
+```
+
+::: {.incremental}
+- **group**: ¿difieren los grupos en ansiedad, promediando pre y post?
+- **momento**: ¿cambia la ansiedad de pre a post, promediando los grupos?
+- **group:momento**: ¿el cambio pre → post **depende** del grupo? ← **la pregunta del ensayo**
+:::
+
+## Interpretar una interacción {.smaller}
+
+::: {.callout-important}
+## Regla de interpretación
+Si la **interacción** es significativa, los efectos principales por sí solos engañan: "la ansiedad baja de pre a post" es cierto en promedio, pero **no baja igual en todos los grupos**. Hay que **descomponer** la interacción: gráfico + efectos simples.
+:::
+
+::: {.fragment}
+Supuestos del ANOVA mixto, ya comprobados hoy:
+
+- **Normalidad** de los residuos y **homogeneidad de varianzas** en cada momento: el ANOVA basal (pre) y el Ejercicio 5 (post)
+- **Esfericidad**: que las diferencias entre momentos (post − pre, seg − pre, seg − post) varíen igual entre pacientes. Con dos momentos solo hay **una** diferencia (post − pre): no hay nada que comparar, el supuesto se cumple solo
+- Con **tres o más** niveles, `aov_car()` aplica **siempre** la corrección de Greenhouse-Geisser (los df dejan de ser enteros): lo veréis en el Ejercicio 6
+:::
+
+## Visualizar la interacción: `emmip()` {.smaller}
+
+```{r}
+#| fig-width: 10
+#| fig-height: 4.8
+#| fig-align: center
+# emmip() = estimated marginal means interaction plot
+# medias estimadas por el modelo, con intervalos de confianza
+emmip(object = anova_mixto, formula = group ~ momento, CIs = TRUE)
+```
+
+::: {.fragment style="font-size: 0.85em; color: #6c757d;"}
+Las líneas **no son paralelas**: CBT baja mucho, farmacológico bastante, control apenas. Eso es la interacción.
+:::
+
+## Efectos simples (1/2): ¿difieren los grupos? {.smaller data-out-mark="/momento = (pre|post):/g;;/-?[0-9]+[.][0-9]{3}(?= +0[.]381 +297)/g"}
+
+```{r}
+# los tres grupos EN CADA momento (pre y post)
+grupos_por_momento <- emmeans(object = anova_mixto, specs = ~ group | momento)
+pairs(x = grupos_por_momento, adjust = "holm")
+```
+
+::: {.incremental}
+- Fíjate en los **estimates** (la diferencia de medias de cada pareja)
+- **pre**: diferencias de menos de **1 punto**, ninguna significativa — lo mismo que el ANOVA basal
+- **post**: diferencias de **2 a 4 puntos**, las tres significativas — lo mismo que el Ejercicio 5
+:::
+
+## Efectos simples (2/2): ¿cambia cada grupo? {.smaller data-out-mark="/group = (CBT|control|pharmacological):/g;;/(?<=pre - post +)-?[0-9]+[.][0-9]{3}/g"}
+
+```{r}
+# medias por momento DENTRO de cada grupo (| = "dentro de")
+cambio_por_grupo <- emmeans(object = anova_mixto, specs = ~ momento | group)
+
+# pre frente a post en cada grupo (correccion de Holm)
+pairs(x = cambio_por_grupo, adjust = "holm")
+```
+
+::: {.incremental}
+- Fíjate en los **estimates** (pre − post: cuánto baja la ansiedad en cada grupo)
+- Baja en los tres grupos (las tres comparaciones son significativas), pero el **tamaño** del cambio es muy distinto: CBT 4.3, farmacológico 2.9, control 0.6 puntos
+- Que el cambio pre → post **dependa del grupo** es exactamente la **interacción** `group:momento`
+- El cambio del control es significativo pero pequeño: ¿clínicamente relevante?
+:::
+
+## Conclusiones del ANOVA mixto
+
+::: {.callout-important}
+## Lo que responde el ensayo
+- La **interacción grupo × momento** es significativa: el cambio pre → post **depende** del tratamiento
+- **CBT** reduce la ansiedad más que el **farmacológico**, y ambos mucho más que el **control**
+- Antes del tratamiento los grupos eran equivalentes; después, difieren todos entre sí
+:::
+
+## Ejercicio 6 (para casa) — el seguimiento a los 3 meses {.exercise-slide .smaller .titulo-largo}
+
+::: {.timer-box}
+Para casa: unos 30 minutos
+:::
+
+En clase ignoramos el seguimiento. Repite el ANOVA mixto con los **tres** momentos (pre, post, followup): ¿se **mantiene** la mejora a los 3 meses?
+
+::: {.incremental .steps}
+1. Carga `data/processed_data/preprocessed_data.csv` (tiene `anxiety_followup`)
+2. Pivota `anxiety_pre`, `anxiety_post` y `anxiety_followup` a formato largo (`momento`, `anxiety`); `momento` como factor con los niveles pre, post, followup
+3. Media y desviación típica de `anxiety` por `group` y `momento`
+4. ANOVA mixto con `aov_car()`: `anxiety ~ group * momento + Error(patient_id/momento)`. Fíjate en los df de `momento`: con tres niveles `aov_car()` aplica la corrección de **Greenhouse-Geisser** (esfericidad)
+5. Gráfico de interacción con `emmip()`
+6. Efectos simples: momentos dentro de cada grupo con `emmeans()` + `pairs()` (Holm). ¿Qué grupo mantiene la mejora y cuál vuelve al nivel inicial?
+:::
+
+::: {.fragment}
+La solución está en `03_day3_exercises_solutions.R` (Ejercicio 6), que se publicará antes de la sesión 4.
+:::
+
+## Resumen del bloque 3
+
+::: {.rain .b3}
+<div class="rain-col"><div class="tile"><span>ANOVA: la lógica</span></div><div class="rain-drops fragment"><code class="chip chip-new"><em>F</em> = señal / ruido</code><code class="chip chip-new"><em>F</em> = <em>t</em>²</code><code class="chip">t.test()</code></div></div>
+<div class="rain-col"><div class="tile"><span>ANOVA de una vía: <code>aov_car()</code></span></div><div class="rain-drops fragment"><code class="chip chip-new">aov_car()</code><code class="chip chip-new">Error(patient_id)</code><code class="chip chip-new">include_aov = TRUE</code><code class="chip chip-new">residuals()</code><code class="chip">shapiro.test()</code><code class="chip">leveneTest()</code><code class="chip chip-new">eta_squared()</code><code class="chip">report()</code></div></div>
+<div class="rain-col"><div class="tile"><span>Post-hoc</span></div><div class="rain-drops fragment"><code class="chip chip-new">emmeans()</code><code class="chip chip-new">pairs()</code><code class="chip chip-new">adjust = &quot;holm&quot;</code></div></div>
+<div class="rain-col"><div class="tile"><span>ANOVA mixto</span></div><div class="rain-drops fragment"><code class="chip">pivot_longer()</code><code class="chip chip-new">group * momento</code><code class="chip chip-new">Error(patient_id/momento)</code><code class="chip chip-new">emmip()</code><code class="chip chip-new">~ momento | group</code></div></div>
+:::
+
+::: {style="font-size: 0.6em; color: #6c757d; margin-top: 0.8em;"}
+Con borde naranja: funciones **nuevas** de este bloque.
+:::
+
+# Mentimeter {.section-slide background-color="#43464B"}
+
+## Mentimeter ¿Cómo ha ido el día?
+
+::::: columns
+::: {.column width="50%"}
+Escanea el código QR o entra en [menti.com](https://www.menti.com) y escribe el código:
+
+**7952 6302**
+
+Dos minutos de feedback: qué ha quedado claro, qué no, y qué cambiarías para la próxima sesión.
+:::
+
+::: {.column width="50%"}
+![](img/menti_qr_feedback_dia3.png){fig-align="center" width="70%"}
+:::
+:::::
+
+## Próxima sesión (30 de octubre)
+
+Visualización de datos con `ggplot2` y reportes reproducibles con Quarto.

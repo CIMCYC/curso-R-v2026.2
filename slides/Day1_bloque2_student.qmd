@@ -1,0 +1,1294 @@
+---
+title: "Introducción a la programación y análisis de datos en R"
+subtitle: "Día 1 · Bloque 2 — R como calculadora, variables, tipos de datos, vectores, `NA` e indexación"
+author:
+  - name: "Filip Andras"
+    affiliations:
+      - name: "CIMCYC — Universidad de Granada"
+date: "2026-10-09"
+date-format: "D MMMM YYYY"
+lang: es
+format:
+  revealjs:
+    theme: [simple, custom.scss]
+    slide-number: "c/t"
+    width: 1600
+    height: 900
+    margin: 0.1
+    center: false
+    controls: true
+    transition: none
+    background-transition: none
+    code-overflow: wrap
+    code-fold: false
+    highlight-style: a11y-light
+    scrollable: true
+    footer: "Día 1 · Bloque 2 · Filip Andras · CIMCYC, Universidad de Granada"
+    chalkboard: false
+    embed-resources: true
+    include-after-body: [title_logos.html, row_fragments.html, breadcrumb.html]
+execute:
+  echo: true
+  eval: true
+  warning: false
+  message: false
+  cache: refresh
+# Student version of the deck: the solution slides of the exercises are removed.
+---
+
+
+## ¿Alguna duda pendiente del bloque anterior?
+
+::: {style="font-size: 1.3em; margin-top: 1em;"}
+Por pequeña que sea.
+:::
+
+## Mapa del día 1 {.mapa-dia .current-b2}
+
+{{< include _mapa_dia1.qmd >}}
+
+# R como calculadora {.section-slide .section-slide-img background-color="#43464B"}
+
+::: {style="display: flex; justify-content: center; align-items: center; gap: 70px; margin-top: 0.3em;"}
+![](img/walter_white_casio.jpg){.nostretch height="520px" style="opacity: 0.22; margin: 0 40px;"}
+![](img/casio_fx85wa.jpg){.nostretch height="520px" style="opacity: 0.85; margin: 0 40px;"}
+:::
+
+## R como calculadora
+
+- Lo más básico que podemos hacer con R: operaciones aritméticas y **usarlo como una calculadora**.
+
+. . .
+
+- Suma
+
+```{r}
+2 + 2
+```
+
+. . .
+
+¿Qué significa el `[1]`? Es el **índice** del primer elemento del resultado. 
+
+## Suma y resta
+
+```{r}
+10 + 30    # Suma
+```
+
+. . .
+
+```{r}
+10 - 20    # Resta
+```
+
+## Multiplicación y división
+
+```{r}
+10 * 20    # Multiplicar
+```
+
+. . .
+
+```{r}
+10 / 3     # Dividir
+```
+
+## Potencias y Raices
+
+```{r}
+10 ^ 2     # 10 al cuadrado
+```
+. . . 
+```{r}
+2 ^ 10     # 2 a elevado a la 10
+```
+. . . 
+```{r}
+sqrt(16)   # raíz cuadrada de 16 
+```
+. . .
+```{r}
+16 ^ (1/2)  # raíz cuadrada de 16
+```
+
+
+## Resumen de operadores aritméticos
+
+![](img/calculator_ops.png){fig-align="center" width="75%"}
+
+## Orden de operaciones
+
+- R sigue las reglas matemáticas estándar: **PEMDAS** *(Paréntesis, Exponentes, Multiplicación/División, Adición/Sustracción)*
+
+```{r}
+1 + 2 * 4        # Primero las multiplicaciones y divisiones
+```
+
+. . .
+
+```{r}
+(1 + 2) * 4      # Primero los paréntesis
+```
+
+
+
+## Funciones matemáticas útiles
+
+::: callout-tip
+## ¿Qué es una función?
+Una función es un bloque de código que recibe **inputs** (argumentos), realiza una serie de **operaciones** y devuelve un **resultado**.
+:::
+
+```{r}
+sqrt(225)            # square root - Raíz cuadrada
+```
+
+```{r}
+abs(-13)             # absolute value - valor absoluto
+```
+
+```{r}
+round(3.14159, 2)    # redondear a dos decimales
+```
+
+## Logaritmos y combinaciones
+
+```{r}
+log(100)             # natural logarithm
+```
+
+. . .
+
+::::: columns
+::: {.column width="62%"}
+Las funciones se pueden **anidar** (combinar): la de dentro se evalúa primero, como cajas dentro de cajas.
+
+```{r}
+round(sqrt(1 + abs(-20)), 2)
+```
+:::
+
+::: {.column width="38%"}
+![](img/cajas_anidadas.jpg){.framed fig-align="center" width="78%"}
+:::
+:::::
+
+## División entera y módulo
+
+```{r}
+17/5        # división normal: ¿cuánto es 17 dividido por 5?
+17 %/% 5    # división integer: ¿Cuántas veces cabe 5 en 17?
+```
+
+```{r}
+17 %% 5     # Módulo (remainder): ¿qué sobra luego de dividir 17 por 5?
+```
+
+## R informa de los errores: Leer detenidamente el mensaje
+
+- Los errores son **normales** y **frecuentes**.
+- Dejar operaciones abiertas
+```{r}
+#| eval: false
+
+10 +      # ERROR: falta un número después del +
+```
+
+Si olvidan cerrar un paréntesis o completar una operación, la consola muestra `+` esperando más input. Pulsar **Escape** para terminar la operación.
+
+. . .
+
+- Errores de ortografía
+```{r}
+#| eval: true
+#| error: true
+
+sqtr(25)    # Si se cometer un error en la escritura
+```
+
+
+# Variables {.section-slide background-color="#43464B"}
+
+## ¿Qué es una variable? (también se llama **objeto**)
+
+- Una forma de guardar datos o información en la memoria de R: un **nombre** que guarda un **valor**.
+
+```{r}
+edad <- 25
+```
+
+. . .
+
+::: {.fn-diagram}
+<div class="fn-box fn-in"><div class="fn-label">nombre</div><code>edad</code></div>
+<div class="fn-arrow fn-assign"><code>&lt;-</code><span>guarda</span></div>
+<div class="fn-box fn-out"><div class="fn-label">valor</div><code>25</code></div>
+:::
+
+. . .
+
+- Para ver el valor guardado, escribimos el nombre:
+
+```{r}
+edad
+```
+
+## Crear más variables
+
+```{r}
+altura <- 1.75
+peso   <- 70
+```
+
+. . .
+
+Ahora tenemos tres variables en nuestro **Environment**:
+
+-   `edad` → 25
+-   `altura` → 1.75
+-   `peso` → 70
+
+## Operar con variables
+
+Podemos usar las variables como si fueran números:
+
+```{r}
+# calcular el IMC (indice de masa corporal)
+imc <- peso / altura^2
+imc
+```
+
+## Las variables se pueden actualizar
+
+```{r}
+edad
+```
+
+. . .
+
+```{r}
+edad <- 26    # actualizamos o cambiamos el valor
+edad
+```
+
+. . .
+
+El valor **anterior** se pierde. R solo guarda el último valor asignado.
+
+## ¿Por qué `<-` y no `=`?
+
+:::: columns
+::: {.column width="66%"}
+::: incremental
+-   **Historia**: R hereda `<-` de S, y S de APL, un lenguaje de los años 60 con un teclado propio que tenía una tecla `←`. Y `=` ya estaba ocupado: entonces servía para comparar
+-   **Hoy**: `<-` asigna, `=` liga argumentos de una función y `==` compara. `mean(x = ...)` no crea ninguna `x`
+-   Ambos asignan en la mayoría de casos, pero `<-` es la **convención** en R
+:::
+:::
+
+::: {.column width="34%"}
+![Teclado APL: cada tecla lleva un símbolo propio, entre ellos `←`](img/apl_keyboard.jpg){.framed .nostretch width="85%"}
+:::
+::::
+
+. . .
+
+Atajo de teclado: **Alt + -** (Windows) / **Option + -** (Mac)
+
+. . .
+
+```{r}
+mean(x = c(1, 2, 3))    # x es un ARGUMENTO de mean()
+```
+
+```{r}
+x <- c(1, 2, 3)         # x es una VARIABLE en el entorno
+```
+
+## Ejercicio 5 — operaciones con variables {.exercise-slide}
+::: timer-box
+Tiempo: 8 minutos
+:::
+
+::: callout-note
+## Abre ahora el script de ejercicios del día 1
+
+Con el proyecto `exercises.Rproj` abierto, abre desde el panel Files el archivo `scripts/01_day1_exercises_student.R`. Ahí encontrarás todos los ejercicios del día — iremos resolviéndolos juntos a lo largo de los tres bloques.
+:::
+
+::: {.incremental .steps}
+1. Crea una variable llamada `edad` y asígnale el valor 25.
+2. Calcula el doble de esa edad y guarda el resultado en una nueva variable llamada `doble_edad`.
+3. Calcula la raíz cuadrada de la edad usando una función de R y guarda el resultado en una variable llamada `raiz_edad`.
+4. Divide la edad entre 3 y redondea el resultado a 2 decimales. Guarda el resultado en una variable llamada `edad_redondeada`.
+5. Finalmente, ejecuta cada una de las variables (`doble_edad`, `raiz_edad`, `edad_redondeada`) para ver sus resultados en la consola.
+:::
+
+## Reglas para nombres de variables
+
+::: incremental
+-   Pueden contener **letras**, **números**, `.` y `_`
+-   **No** pueden empezar con un número
+-   **No** pueden contener espacios
+-   R es **case-sensitive**: `myVar` ≠ `myvar`
+:::
+
+## "Buenos" y "malos" nombres
+
+Estilo recomendado: **snake_case** (minúsculas, separado por `_`)
+
+. . .
+
+```{r}
+#| eval: false
+
+# Buenos nombres (descriptivos, snake_case)
+tiempo_reaccion <- 450
+n_participantes <- 30
+```
+
+. . .
+
+```{r}
+#| eval: false
+
+# Malos nombres (dan error)
+2a_medida <- 10       # ERROR: empieza con un numero
+mi variable <- 5      # ERROR: contiene un espacio
+```
+
+
+## Errores comunes — nombres de variables inválidos (1/2)
+
+```{r}
+#| error: true
+# error 1: empezar con un numero
+2nd_measure <- 10
+```
+
+. . .
+
+```{r}
+#| error: true
+# error 2: contener espacios
+my variable <- 5
+```
+
+## Errores comunes — nombres de variables inválidos (2/2)
+
+```{r}
+#| error: true
+# error 3: usar guiones (R interpreta como resta)
+my-variable <- 5
+```
+
+. . .
+
+**Solución:** usa `snake_case`, empieza con letra, y usa `_` en lugar de espacios o guiones.
+
+# Tipos de datos {.section-slide background-color="#43464B"}
+
+## Los cuatro tipos básicos
+
+Una variable guarda un **valor**, y ese valor es siempre de uno de **cuatro tipos básicos**:
+
+::: {.fn-diagram}
+<div class="fn-box fn-in"><div class="fn-label">nombre</div><code>x</code></div>
+<div class="fn-arrow fn-assign"><code>&lt;-</code><span>guarda</span></div>
+<div class="fn-stack">
+<div class="fn-box fn-type fn-num fragment"><div class="fn-label">numeric</div><code>3.14</code></div>
+<div class="fn-box fn-type fn-int fragment"><div class="fn-label">integer</div><code>5L</code></div>
+<div class="fn-box fn-type fn-chr fragment"><div class="fn-label">character</div><code>&quot;hola&quot;</code></div>
+<div class="fn-box fn-type fn-lgl fragment"><div class="fn-label">logical</div><code>TRUE</code></div>
+</div>
+:::
+
+## Tipo: `numeric`
+
+Los números decimales son el tipo más común:
+
+```{r}
+x <- 3.14
+class(x)
+```
+
+. . .
+
+Todos los números "normales" en R son `numeric` por defecto.
+
+. . .
+
+::: callout-note
+## ¿Y `double`?
+
+Técnicamente, R almacena los `numeric` como **`double`** (números de coma flotante de 64 bits, estándar IEEE 754). Puedes verlo con `typeof(3.14)`, que devuelve `"double"`, mientras que `class(3.14)` devuelve `"numeric"`. Para fines prácticos en este curso, `numeric` y `double` son intercambiables.
+:::
+
+## Tipo: `integer`
+
+- Los números enteros llevan una **L** al final (sin decimales).
+- `numeric` e `integer` suelen ser intercambiables (pero `integer` es más eficiente para índices y conteos).
+
+
+```{r}
+x <- 5L
+class(x)
+```
+
+
+## Tipo: `character`
+
+El texto siempre va entre **comillas** (simples o dobles):
+
+```{r}
+x <- "hola mundo"
+class(x)
+```
+
+. . .
+
+```{r}
+# CBT = Cognitive Behavioral Therapy (terapia cognitivo-conductual)
+grupo <- "CBT"
+class(grupo)
+```
+
+## Tipo: `logical`
+
+Solo dos valores posibles: `TRUE` o `FALSE`
+
+```{r}
+x <- TRUE
+y <- FALSE
+class(x)
+```
+
+. . .
+
+Se combinan con `&` (y), `|` (o) y `!` (no), y son el resultado de cualquier comparación:
+
+```{r}
+x & y     # TRUE y FALSE -> FALSE
+5 > 3     # una comparacion devuelve un logical
+```
+
+## Tabla resumen de tipos
+
+| Tipo        | Ejemplo           | Uso típico                                 |
+|------------------|-----------------------|-------------------------------|
+| `numeric`   | `3.14`, `100`     | Medidas, puntuaciones, tiempos de reacción |
+| `integer`   | `5L`, `10L`       | Conteos, índices                           |
+| `character` | `"hola"`, `"CBT"` | Nombres, etiquetas, condiciones            |
+| `logical`   | `TRUE`, `FALSE`   | Filtros, indicadores                       |
+| `factor` *(derivado)* | `factor(c("CBT", "control"))` | Variables categóricas con niveles fijos: grupo, condición |
+
+. . .
+
+`factor` no es un tipo básico: por dentro es un `integer` con una etiqueta por nivel. Es como R representa una variable **categórica** en modelos y gráficos (lo usaremos con los data frames).
+
+## Comprobar tipos: `class()` e `is.*()` {.code-scroll}
+
+```{r}
+is.numeric(3.14)
+```
+
+. . .
+
+```{r}
+is.character("hola")
+```
+
+. . .
+
+```{r}
+is.logical(TRUE)
+```
+
+. . .
+
+```{r}
+class(factor(c("CBT", "control")))   # class() tambien reconoce el tipo derivado
+```
+
+## Convertir tipos: `as.*()`
+
+```{r}
+as.character(42)        # número -> texto
+```
+
+. . . 
+
+```{r}
+as.numeric("3.14")      # texto -> número
+```
+
+## ¿Qué pasa si la conversión no tiene sentido?
+
+```{r}
+as.numeric("hola")      # NA + warning
+```
+
+. . .
+
+::: callout-caution
+## Cuidado con NA
+
+`NA` significa "dato ausente". Aparece cuando R no puede hacer una conversión o cuando faltan datos. Lo veremos mucho en los próximos días.
+:::
+
+## Comparaciones y operadores lógicos
+
+Las comparaciones devuelven `TRUE` o `FALSE`:
+
+```{r}
+5 > 3          # mayor que
+```
+
+. . .
+
+```{r}
+5 == 5         # igual que (doble =)
+```
+
+. . .
+
+```{r}
+5 != 3         # diferente de
+```
+
+## Operadores lógicos
+
+![](img/operadores_logicos.png){fig-align="center" width="56%"}
+
+
+::: callout-tip
+## Tener en cuenta:
+
+`==` compara, `=` nombra argumentos dentro de una función (`mean(x = ...)`), `<-` asigna. Son tres cosas diferentes.
+:::
+
+## Algunos atajos de teclado útiles
+
+- `Tools` → `Keyboard shortcut help` (`Option/Alt + Shift + K`)
+
+::: {.rows-fragment .steps}
+| Acción                 | Mac                    | Windows / Linux        |
+|------------------------|------------------------|------------------------|
+| Ejecutar línea actual  | `Cmd + Enter`          | `Ctrl + Enter`         |
+| Insertar `<-`          | `Opt + -`              | `Alt + -`              |
+| Comentar/descomentar   | `Cmd + Shift + C`      | `Ctrl + Shift + C`     |
+| Autocompletar          | `Tab`                  | `Tab`                  |
+| Guardar script         | `Cmd + S`              | `Ctrl + S`             |
+| Selección en columna   | `Opt + clic/arrastrar` | `Alt + clic/arrastrar` |
+:::
+
+. . .
+
+::: {.callout-note .small}
+## Comentarios: `#`
+Una línea que empieza por `#` es un **comentario**: R la ignora. Sirve para explicar el código, y para desactivar una línea sin borrarla. El atajo pone o quita la `#` en la línea (o líneas) donde esté el cursor.
+:::
+
+## Ejercicio 6 — calculadora de IMC {.exercise-slide}
+
+::: timer-box
+Tiempo: 15 minutos
+:::
+
+::: callout-note
+## Seguimos con el script de ejercicios del día 1
+
+En el archivo `exercises/scripts/01_day1_exercises_student.R`. Busca el ejercicio 6 y el ejercicio Extra del Bloque 2.
+:::
+
+:::: {columns}
+::: {.column width="50%"}
+**Instrucciones:**
+
+::: {.incremental .steps}
+1.  Crea variables para tu nombre, edad, altura (m) y peso (kg)
+2.  Calcula tu IMC: `peso / altura^2`
+3.  Comprueba el tipo de cada variable con `class()`
+4.  Convierte tu edad a character con `as.character()` y comprueba qué cambió
+5.  Crea una variable lógica: `es_mayor <- edad > 18`
+:::
+:::
+
+::: {.column width="50%"}
+**Si te sobra tiempo**
+
+::: {.incremental .steps}
+1.  Calcula la raíz cuadrada de 144
+2.  Comprueba el tipo de dato que devuelve `sqrt()`
+3.  Crea dos variables lógicas (`tengo_dinero`, `tengo_entrada`) y prueba `&`, `|`, `!` entre ellas
+4.  Crea la variable `puedo_entrar`, usando las variables anteriores, y cuyo resultado sea igual a `TRUE`
+:::
+:::
+::::
+
+## Resumen intermedio: calculadora, variables y tipos
+
+::: incremental
+-   **RStudio** tiene 4 paneles: Files, Source, Console y el panel de pestañas (Environment, Plots, Packages, Help…)
+-   R funciona como **calculadora**: `+`, `-`, `*`, `/`, `^`, `sqrt()`, `abs()`
+-   Asignamos con `<-` y usamos `snake_case` para nombres
+-   Hay 4 **tipos básicos de variables**: `numeric`, `integer`, `character`, `logical`
+-   Comprobamos con `class()` / `is.*()`, convertimos con `as.*()`
+-   Las **comparaciones** (`>`, `==`, `!=`) devuelven lógicos
+:::
+
+# Tipo de estructuras de datos en R {.section-slide background-color="#43464B"}
+
+## Estructuras de datos básicas {.baser-slide}
+:::: columns
+::: {.column width="60%"}
+
+::: {.fragment .incremental}
+En R, los datos se organizan en **estructuras de datos**. Las más básicas son:
+
+- **Vectores**: secuencias de valores del mismo tipo (numéricos, caracteres, lógicos)
+- **Matrices**: tablas bidimensionales de valores del mismo tipo
+- **Arrays**: Matrices con más de 2 dimensiones
+- **Data frames**: tablas bidimensionales con diferentes tipos de valores (en las columnas)
+- **Listas**: colecciones de objetos de cualquier tipo (vectores, data frames
+  anidados, etc.)
+:::
+:::
+
+::: {.column width="40%"}
+[Data Structures in R (from Zimmermann & Steinmann 2006)](https://eol.pages.cms.hu-berlin.de/geo_rs/S00_r-basics.html)
+
+![](img/data_structures.png){fig-align="center" width="72%"}
+:::
+::::
+
+# Vectores {.section-slide background-color="#43464B"}
+
+## ¿Qué es un vector?
+
+::: {.definicion}
+Un **vector** es una secuencia ordenada de valores del **mismo tipo**.
+:::
+
+. . .
+
+- Es la estructura de datos más básica en R — todo lo que hemos hecho hasta ahora (variables con un valor) son en realidad vectores de longitud 1.
+
+. . .
+
+```{r}
+# una variable simple es un vector de longitud 1
+edad <- 25
+length(edad) # longitud del vector
+```
+
+## Crear un vector con la función *Combine* `c()` (1/2) {.baser-slide}
+
+::: {.pseudocode}
+nombre_vector <- c(valor1, valor2, valor3, ...)
+:::
+
+. . .
+
+```{r}
+# vector de edades de pacientes
+edades <- c(25, 32, 18, 45, 28)
+edades
+length(edades)
+```
+
+## Crear un vector con la función *Combine* `c()` (2/2) {.baser-slide}
+
+::: {.pseudocode}
+nombre_vector <- c(valor1, valor2, valor3, ...)
+:::
+
+```{r}
+# vector de etiquetas de grupo (texto, entre comillas)
+grupos <- c("CBT", "placebo", "CBT", "control", "placebo")
+grupos
+length(grupos)
+```
+
+## Vectorización {.baser-slide}
+
+Las operaciones se aplican a **cada elemento** del vector — sin bucles:
+
+::: {.pseudocode .pc-grid}
+<div class="pc-lhs">vector * constante</div><div class="pc-rhs">→ cada elemento multiplicado por la constante</div>
+<div class="pc-lhs">vector - mean(vector)</div><div class="pc-rhs">→ cada elemento menos la media del vector</div>
+:::
+
+. . .
+
+```{r}
+# tiempos de reacción en milisegundos
+tiempos_reaccion <- c(450, 380, 520, 410, 490)
+
+# convertir a segundos: dividimos cada elemento entre 1000
+tiempos_reaccion / 1000
+```
+
+. . .
+
+```{r}
+# centrar: restamos la media a cada valor
+tiempos_reaccion - mean(tiempos_reaccion)
+```
+
+## Vectores numéricos: operaciones vectorizadas {.baser-slide}
+
+- Permite realizar operaciones elemento a elemento sobre todos los valores de un vector (sin bucles, cuando son del mismo tamaño)
+
+```{r}
+x <- c(1, 2, 3, 4) # un vector de cuatro valores
+y <- c(6, 7, 8, 9) # un vector de cuatro valores
+z <- x + y        # suma elemento a elemento 
+z
+```
+
+## Vectores numéricos: operaciones vectorizadas {.baser-slide}
+
+- **Recicla** los valores cuando los vectores no son de la misma longitud.
+
+```{r}
+x <- c(1, 2, 3, 4)  # un vector de cuatro valores
+y <- c(6, 7)        # un vector de dos valores
+z <- x + y          # suma reciclando y: (1+6, 2+7, 3+6, 4+7)
+z
+```
+
+## ¿Qué es una función?
+
+Una función es una **máquina**: recibe **argumentos** (la entrada), hace algo con ellos y **devuelve un resultado** (la salida).
+
+::: {.fn-diagram .fn-v}
+<div class="fn-box fn-fn"><div class="fn-label">función</div><code>mean(<span class="fn-slot">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>)</code></div>
+<div class="fn-arrow fn-right">→</div>
+<div class="fn-box fn-out"><div class="fn-label">resultado</div><code>29.6</code></div>
+<div class="fn-arrow fn-up">↑</div>
+<div class="fn-box fn-in"><div class="fn-label">argumentos</div><code>x = edades</code></div>
+:::
+
+. . .
+
+::: {.pseudocode}
+nombre_de_la_funcion(argumento = valor, otro_argumento = valor)
+:::
+
+. . .
+
+```{r}
+edades <- c(25, 32, 18, 45, 28)
+mean(x = edades)
+```
+
+## Argumentos: con nombre o por posición
+
+Las dos llamadas son **equivalentes**: sin nombre, R empareja los valores **por posición**. Con varios argumentos la diferencia importa:
+
+```{r}
+#| eval: false
+mean(x = edades)    # con nombre
+mean(edades)        # por posición
+```
+
+. . .
+
+```{r}
+#| results: hold
+round(x = 3.14159, digits = 2)   # claro: sabes qué es cada cosa
+round(3.14159, 2)                # funciona, pero hay que recordar el orden
+```
+
+. . .
+
+::: callout-tip
+## Convención del curso
+En este curso escribimos **siempre el nombre del argumento** (`mean(x = edades)`), aunque R no lo exija. Se lee mejor, no depende del orden y es lo que verás en la ayuda: `?mean` muestra los argumentos (*Usage*, *Arguments*), lo que devuelve (*Value*) y ejemplos.
+:::
+
+## Descriptivos de un vector: `mean()`, `sd()`, `median()` {.baser-slide}
+
+::: {.pseudocode .pc-grid}
+<div class="pc-lhs">mean(vector)</div><div class="pc-rhs">→ media aritmetica</div>
+<div class="pc-lhs">sd(vector)</div><div class="pc-rhs">→ desviacion tipica</div>
+<div class="pc-lhs">median(vector)</div><div class="pc-rhs">→ mediana</div>
+:::
+
+```{r}
+#| results: hold
+puntuaciones <- c(45, 62, 38, 71, 55, 49, 83, 60, 42, 67)
+mean(puntuaciones)     # media aritmetica
+sd(puntuaciones)       # desviacion tipica
+median(puntuaciones)   # mediana
+```
+
+## Descriptivos de un vector: `min()`, `max()`, `range()` {.baser-slide}
+
+```{r}
+min(puntuaciones)       # mínimo
+```
+
+. . .
+
+```{r}
+max(puntuaciones)       # máximo
+```
+
+. . .
+
+```{r}
+range(puntuaciones)     # mínimo y máximo juntos
+```
+
+## Todo de una vez: `summary()` {.baser-slide}
+
+- `summary()` es la forma más rápida de tener una primera impresión de los datos: mínimo, cuartiles, media y máximo.
+
+. . .
+
+```{r}
+summary(puntuaciones)
+```
+
+## Ver la distribución: histograma `hist()` {.baser-slide}
+
+```{r}
+hist(puntuaciones)
+```
+
+## Ver la distribución: boxplot `boxplot()` {.baser-slide}
+
+```{r}
+boxplot(puntuaciones)
+```
+
+## Ver la distribución: dotplot `plot()` {.baser-slide}
+
+```{r}
+puntuaciones
+```
+
+. . .
+
+```{r}
+#| fig-height: 4
+plot(puntuaciones)
+```
+
+
+## Contar y sumar {.baser-slide}
+
+```{r}
+length(puntuaciones)    # número de elementos en el vector
+```
+
+. . .
+
+```{r}
+sum(puntuaciones)       # suma total de todos los elementos del vector
+```
+
+## Contar con una comparación {.baser-slide}
+
+Una comparación sobre un vector devuelve un vector de `TRUE`/`FALSE`, uno por elemento:
+
+```{r}
+puntuaciones <- c(45, 62, 38, 71, 55, 49, 83, 60, 42, 67)
+puntuaciones > 50
+```
+
+. . .
+
+Y `sum()` cuenta los `TRUE`, porque R los trata como `1` (y `FALSE` como `0`):
+
+::: {.cmp-diagram}
+<div class="cmp-row"><div class="cmp-label"><code>puntuaciones</code></div><div class="cmp-cell cmp-val">45</div><div class="cmp-cell cmp-val">62</div><div class="cmp-cell cmp-val">38</div><div class="cmp-cell cmp-val">71</div><div class="cmp-cell cmp-val">55</div><div class="cmp-cell cmp-val">49</div><div class="cmp-cell cmp-val">83</div><div class="cmp-cell cmp-val">60</div><div class="cmp-cell cmp-val">42</div><div class="cmp-cell cmp-val">67</div></div>
+<div class="cmp-row"><div class="cmp-label"><code>puntuaciones > 50</code></div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">TRUE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">TRUE</div><div class="cmp-cell cmp-tf">TRUE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">TRUE</div><div class="cmp-cell cmp-tf">TRUE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">TRUE</div></div>
+<div class="cmp-row"><div class="cmp-label">para <code>sum()</code>: <code>TRUE</code> = 1, <code>FALSE</code> = 0</div><div class="cmp-cell cmp-num">0</div><div class="cmp-cell cmp-num">1</div><div class="cmp-cell cmp-num">0</div><div class="cmp-cell cmp-num">1</div><div class="cmp-cell cmp-num">1</div><div class="cmp-cell cmp-num">0</div><div class="cmp-cell cmp-num">1</div><div class="cmp-cell cmp-num">1</div><div class="cmp-cell cmp-num">0</div><div class="cmp-cell cmp-num">1</div><div class="cmp-sum">= 6</div></div>
+:::
+
+. . .
+
+```{r}
+sum(puntuaciones > 50)   # cuántos tienen puntuación superior a 50
+```
+
+## Combinar condiciones: `&` y `|` {.baser-slide}
+
+```{r}
+# cuántos tienen puntuación entre 50 y 70? (las dos condiciones a la vez: &)
+sum(puntuaciones >= 50 & puntuaciones <= 70)
+```
+
+. . .
+
+```{r}
+# cuántos están fuera del rango 40-70? (una condición u otra: |)
+sum(puntuaciones < 40 | puntuaciones > 70)
+```
+
+. . .
+
+```{r}
+# y qué proporción? mean() de un vector lógico = proporción de TRUE
+mean(puntuaciones > 50)
+```
+
+# El problema de `NA` {.section-slide background-color="#43464B"}
+
+## ¿Qué es `NA`? {.baser-slide}
+
+- `NA` (*Not Available*) representa un **dato perdido** en R.
+
+```{r}
+imc <- c(22.5, 27.1, NA, 31.4, 19.8)
+imc
+```
+
+. . .
+
+- Identificar y contar `NA`
+
+```{r}
+is.na(imc)      # identifica los NA en el vector
+```
+
+. . .
+
+```{r}
+sum(is.na(imc)) # cuenta cuántos NA hay en el vector
+```
+
+
+## El problema: `NA` se contagia {.baser-slide}
+
+Si un vector tiene un `NA`, casi cualquier cálculo con él devuelve `NA`: R no sabe qué valor falta, así que tampoco puede saber el resultado.
+
+::: {.cmp-diagram}
+<div class="cmp-row"><div class="cmp-label"><code>imc</code></div><div class="cmp-cell cmp-val">22.5</div><div class="cmp-cell cmp-val">27.1</div><div class="cmp-cell cmp-na">NA</div><div class="cmp-cell cmp-val">31.4</div><div class="cmp-cell cmp-val">19.8</div></div>
+<div class="cmp-row"><div class="cmp-label"><code>mean(x = imc)</code></div><div class="cmp-cell cmp-wide cmp-na">(22.5 + 27.1 + NA + 31.4 + 19.8) / 5</div><div class="cmp-sum cmp-sum-na">= NA</div></div>
+:::
+
+. . .
+
+```{r}
+mean(x = imc)
+```
+
+## La solución: `na.rm = TRUE` {.baser-slide}
+
+Muchas funciones tienen el argumento `na.rm` (*remove NA*): con `TRUE`, ignoran los `NA` antes de calcular.
+
+::: {.pseudocode .pc-grid}
+<div class="pc-lhs">mean(x = vector, na.rm = TRUE)</div><div class="pc-rhs">→ media ignorando los NA</div>
+<div class="pc-lhs">sd(x = vector, na.rm = TRUE)</div><div class="pc-rhs">→ desviación típica ignorando los NA</div>
+:::
+
+. . .
+
+```{r}
+mean(x = imc, na.rm = TRUE)
+```
+
+. . .
+
+```{r}
+sd(x = imc, na.rm = TRUE)
+```
+
+. . .
+
+::: {.callout-tip}
+## Buena práctica
+Usa siempre `na.rm = TRUE` con `mean()`, `sd()`, `sum()`, etc. para evitar problemas en las operaciones con datos ausentes.
+:::
+
+
+## Ejercicio 7 — contar `NA` y calcular la media {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 5 minutos
+:::
+
+Tienes este vector de puntuaciones **BAI** (*Beck Anxiety Inventory*, inventario de ansiedad de Beck) con valores ausentes:
+
+```r
+bai <- c(12, NA, 28, 7, NA, 45, 19)
+```
+
+::: {.steps}
+1. ¿Cuántos `NA` hay? Usa `sum(is.na())`.
+2. ¿Qué devuelve `mean(bai)`? ¿Por qué?
+3. Calcula la media ignorando los `NA`.
+:::
+
+# Selección de elementos (indexación) {.section-slide background-color="#43464B"}
+
+## La lógica de `[ ]` {.baser-slide}
+
+- Siempre podemos explorar la ayuda de R para entender cómo funciona algo
+
+```r
+help("[")
+```
+
+Para seleccionar elementos de un vector usamos **corchetes** `[ ]`:
+
+::: {.pseudocode .pc-grid}
+<div class="pc-lhs">vector[posicion]</div><div class="pc-rhs">→ un solo elemento</div>
+<div class="pc-lhs">vector[c(pos1, pos2)]</div><div class="pc-rhs">→ varios elementos</div>
+<div class="pc-lhs">vector[inicio:fin]</div><div class="pc-rhs">→ un rango</div>
+<div class="pc-lhs">vector[condicion_logica]</div><div class="pc-rhs">→ todos los que cumplen la condicion</div>
+:::
+
+. . .
+
+::: {.callout-note}
+En R los índices **empiezan en 1** (no en 0, como en Python).
+:::
+
+## Indexación por valores {.baser-slide}
+
+```{r}
+bai <- c(12, 28, 7, 45, 19)
+bai[4]
+```
+
+. . .
+
+::: {.cmp-diagram}
+<div class="cmp-row"><div class="cmp-label">posición</div><div class="cmp-cell cmp-pos">[1]</div><div class="cmp-cell cmp-pos">[2]</div><div class="cmp-cell cmp-pos">[3]</div><div class="cmp-cell cmp-pos cmp-pos-hit">[4]</div><div class="cmp-cell cmp-pos">[5]</div></div>
+<div class="cmp-row"><div class="cmp-label"><code>bai</code></div><div class="cmp-cell cmp-val">12</div><div class="cmp-cell cmp-val">28</div><div class="cmp-cell cmp-val">7</div><div class="cmp-cell cmp-hit">45</div><div class="cmp-cell cmp-val">19</div></div>
+<div class="cmp-row"><div class="cmp-label"><code>bai[4]</code></div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-hit">45</div><div class="cmp-cell cmp-ghost"></div><div class="cmp-sum">= 45</div></div>
+:::
+
+## Indexación por rangos {.baser-slide}
+
+```{r}
+bai <- c(12, 28, 7, 45, 19)
+```
+
+. . .
+
+```{r}
+# elementos 2 al 4 (rango)
+bai[2:4]
+```
+
+. . .
+
+```{r}
+# excluir el primer elemento (índice negativo)
+bai[-1]
+```
+
+## Errores comunes — indexación de vectores (1/3)
+
+```{r}
+bai <- c(12, 28, 7, 45, 19)
+```
+
+```{r}
+#| error: true
+# error 1: indice 0 (R empieza en 1, no en 0 como Python)
+bai[0]
+```
+
+. . .
+
+```{r}
+#| error: true
+# error 2: indice fuera de rango (devuelve NA, no un error)
+bai[10]
+```
+
+
+## Errores comunes — indexación de vectores (2/3)
+
+```{r}
+bai <- c(12, 28, 7, 45, 19)
+```
+
+```{r}
+#| error: true
+# error 3: mezclar indices positivos y negativos
+bai[c(1, -2)]
+```
+
+
+## Errores comunes — indexación de vectores (3/3)
+
+```{r}
+bai <- c(12, 28, 7, 45, 19)
+```
+
+```{r}
+#| error: true
+# error 4: usar valores separados como indices
+bai[1, 3]
+```
+
+. . .
+
+```{r}
+# deben ir concatenados con c()
+bai[c(1, 3)]
+```
+
+
+## Indexación lógica: los valores que cumplen {.baser-slide}
+
+::: {.pseudocode .pc-grid}
+<div class="pc-lhs">vector[condicion]</div><div class="pc-rhs">→ los VALORES que cumplen la condicion</div>
+:::
+
+```{r}
+puntuaciones <- c(45, 62, 38, 71, 55, 49, 83, 60, 42, 67)
+
+# que valores son mayores que 60?
+puntuaciones[puntuaciones > 60]
+```
+
+. . .
+
+::: {.cmp-diagram}
+<div class="cmp-row"><div class="cmp-label"><code>puntuaciones</code></div><div class="cmp-cell cmp-val">45</div><div class="cmp-cell cmp-val">62</div><div class="cmp-cell cmp-val">38</div><div class="cmp-cell cmp-val">71</div><div class="cmp-cell cmp-val">55</div><div class="cmp-cell cmp-val">49</div><div class="cmp-cell cmp-val">83</div><div class="cmp-cell cmp-val">60</div><div class="cmp-cell cmp-val">42</div><div class="cmp-cell cmp-val">67</div></div>
+<div class="cmp-row"><div class="cmp-label"><code>puntuaciones &gt; 60</code></div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">TRUE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">TRUE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">TRUE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">TRUE</div></div>
+<div class="cmp-row"><div class="cmp-label"><code>puntuaciones[puntuaciones &gt; 60]</code></div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-hit">62</div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-hit">71</div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-hit">83</div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-hit">67</div></div>
+:::
+
+## Quedarse con los valores válidos: `!is.na()` {.baser-slide}
+
+`!` significa **no**: invierte cada `TRUE`/`FALSE`. Por eso `!is.na(x)` marca los valores que **sí** tenemos.
+
+```{r}
+imc <- c(22.5, 27.1, NA, 31.4, 19.8)
+!is.na(imc)        # TRUE donde NO hay NA
+```
+
+. . .
+
+```{r}
+imc[!is.na(imc)]   # solo los valores validos
+```
+
+. . .
+
+::: {.cmp-diagram}
+<div class="cmp-row"><div class="cmp-label"><code>imc</code></div><div class="cmp-cell cmp-val">22.5</div><div class="cmp-cell cmp-val">27.1</div><div class="cmp-cell cmp-na">NA</div><div class="cmp-cell cmp-val">31.4</div><div class="cmp-cell cmp-val">19.8</div></div>
+<div class="cmp-row"><div class="cmp-label"><code>is.na(imc)</code></div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">TRUE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">FALSE</div></div>
+<div class="cmp-row"><div class="cmp-label"><code>!is.na(imc)</code></div><div class="cmp-cell cmp-tf">TRUE</div><div class="cmp-cell cmp-tf">TRUE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">TRUE</div><div class="cmp-cell cmp-tf">TRUE</div></div>
+<div class="cmp-row"><div class="cmp-label"><code>imc[!is.na(imc)]</code></div><div class="cmp-cell cmp-hit">22.5</div><div class="cmp-cell cmp-hit">27.1</div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-hit">31.4</div><div class="cmp-cell cmp-hit">19.8</div></div>
+:::
+
+## Modificar elementos: por posición {.baser-slide}
+
+Con `[ ]` a la izquierda de `<-` no seleccionamos: **reemplazamos** lo seleccionado.
+
+```{r}
+edades <- c(25, 32, 18, 45, 28)
+
+# cambiar el segundo elemento
+edades[2] <- 33
+edades
+```
+
+## Modificar elementos: por condición (1/2) {.baser-slide}
+
+Un caso muy frecuente: el vector tiene un `NA` y queremos **sustituirlo por la media de los demás valores**. Son tres pasos:
+
+```{r}
+imc <- c(22.5, 27.1, NA, 31.4, 19.8)
+
+# paso 1: donde esta el NA? (TRUE en esa posicion)
+is.na(imc)
+```
+
+. . .
+
+```{r}
+# paso 2: el valor que vamos a poner (la media de los demas)
+mean(x = imc, na.rm = TRUE)
+```
+
+## Modificar elementos: por condición (2/2) {.baser-slide}
+
+Paso 3: `[ ]` selecciona las posiciones con `TRUE` y `<-` les asigna ese valor.
+
+```{r}
+imc[is.na(imc)] <- mean(x = imc, na.rm = TRUE)
+imc
+```
+
+. . .
+
+::: {.cmp-diagram}
+<div class="cmp-row"><div class="cmp-label"><code>imc</code></div><div class="cmp-cell cmp-val">22.5</div><div class="cmp-cell cmp-val">27.1</div><div class="cmp-cell cmp-na">NA</div><div class="cmp-cell cmp-val">31.4</div><div class="cmp-cell cmp-val">19.8</div></div>
+<div class="cmp-row"><div class="cmp-label"><code>is.na(imc)</code></div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">TRUE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">FALSE</div></div>
+<div class="cmp-row"><div class="cmp-label"><code>imc[is.na(imc)] &lt;- 25.2</code></div><div class="cmp-cell cmp-val">22.5</div><div class="cmp-cell cmp-val">27.1</div><div class="cmp-cell cmp-hit">25.2</div><div class="cmp-cell cmp-val">31.4</div><div class="cmp-cell cmp-val">19.8</div></div>
+:::
+
+
+## Ejercicio 8 — analizar puntuaciones de ansiedad {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 20 minutos
+:::
+
+Tienes las puntuaciones BAI (Beck Anxiety Inventory) de 10 pacientes:
+
+```{r}
+#| eval: false
+bai <- c(12, 28, 7, 45, 19, NA, 33, 8, 22, 41)
+```
+
+::: {.steps}
+1. Calcula la **media**, **desviación típica** y **mediana** (ignora el `NA`)
+2. ¿Cuántos pacientes tienen una puntuación **por encima de 20**?
+3. Selecciona las puntuaciones **mayores de 20** y elimina los `NA`, usando indexación lógica (`&`, `|`, `!`)
+4. Crea un vector `etiquetas` con `"bajo"` si BAI < 20 o `"alto"` si BAI >= 20
+   - *Pista:* examina la ayuda de la función `?ifelse()` y úsala apropiadamente
+:::
+
+## Ejercicio 8 — si te sobra tiempo {.exercise-slide}
+
+```{r}
+#| eval: false
+bai <- c(12, 28, 7, 45, 19, NA, 33, 8, 22, 41)
+```
+
+::: {.steps}
+1. ¿Cuál es la puntuación más alta en `bai`?
+2. La puntuación `45` es un error de registro: debería ser `54`. Corrígela usando una condición (sin escribir su posición)
+3. ¿Cuántos valores únicos hay en el vector? *Pista:* explora la función `unique()`
+4. Une el vector `bai` con el vector `etiquetas` en un data frame. *Pista:* explora la función `data.frame()` (siguiente tema)
+:::
+
+## Resumen del bloque 2
+
+::: {.rain .b2}
+<div class="rain-col"><div class="tile"><span>R como calculadora</span></div><div class="rain-drops fragment"><code class="chip">+ - * /</code><code class="chip">^</code><code class="chip">sqrt()</code><code class="chip">log()</code><code class="chip">abs()</code><code class="chip">round()</code><code class="chip">%/%  %%</code></div></div>
+<div class="rain-col"><div class="tile"><span>Variables</span></div><div class="rain-drops fragment"><code class="chip">&lt;-</code><code class="chip">snake_case</code><code class="chip"># comentario</code></div></div>
+<div class="rain-col"><div class="tile"><span>Tipos de datos</span></div><div class="rain-drops fragment"><code class="chip">numeric</code><code class="chip">integer</code><code class="chip">character</code><code class="chip">logical</code><code class="chip">class()</code><code class="chip">is.*()</code><code class="chip">as.*()</code><code class="chip">==  !=  &gt;</code><code class="chip">&amp;  |  !</code></div></div>
+<div class="rain-col"><div class="tile"><span>Vectores</span></div><div class="rain-drops fragment"><code class="chip">c()</code><code class="chip">length()</code><code class="chip">sum()</code><code class="chip">mean()</code><code class="chip">sd()</code><code class="chip">median()</code><code class="chip">min()  max()</code><code class="chip">range()</code><code class="chip">summary()</code><code class="chip">hist()</code><code class="chip">boxplot()</code><code class="chip">plot()</code><code class="chip">sum(x &gt; 50)</code></div></div>
+<div class="rain-col"><div class="tile"><span>El problema de <code>NA</code></span></div><div class="rain-drops fragment"><code class="chip">NA</code><code class="chip">is.na()</code><code class="chip">!is.na()</code><code class="chip">sum(is.na())</code><code class="chip">na.rm = TRUE</code></div></div>
+<div class="rain-col"><div class="tile"><span>Indexación</span></div><div class="rain-drops fragment"><code class="chip">x[3]</code><code class="chip">x[2:4]</code><code class="chip">x[-1]</code><code class="chip">x[x &gt; 50]</code><code class="chip">x[2] &lt;- 10</code></div></div>
+:::
+
+## Lecturas recomendadas
+
+```{=html}
+<!-- the two reference books of the course, as clickable covers. Navarro's book has no cover
+     image in the repo, so it is a book-shaped card with the text of its title page. -->
+<div class="books">
+<a href="https://r4ds.hadley.nz/" target="_blank" title="R for Data Science (2.ª ed.)"><img class="book-cover" src="img/r4ds_2ed_cover.png" alt="R for Data Science (2nd ed.), Wickham, Çetinkaya-Rundel y Grolemund"></a>
+<a href="https://learningstatisticswithr.com/" target="_blank" title="Learning Statistics with R" class="book-card">
+<span class="bc-title">Learning statistics with R</span>
+<span class="bc-sub">A tutorial for psychology students and other beginners</span>
+<span class="bc-author">Danielle Navarro</span>
+</a>
+</div>
+```

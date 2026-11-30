@@ -1,0 +1,738 @@
+---
+title: "Introducción a la programación y análisis de datos en R"
+subtitle: "Día 1 · Bloque 3 — Data frames, leer datos, exploración inicial"
+author:
+  - name: "Filip Andras"
+    affiliations:
+      - name: "CIMCYC — Universidad de Granada"
+date: "2026-10-09"
+date-format: "D MMMM YYYY"
+lang: es
+format:
+  revealjs:
+    theme: [simple, custom.scss]
+    slide-number: "c/t"
+    width: 1600
+    height: 900
+    margin: 0.1
+    center: false
+    controls: true
+    transition: none
+    background-transition: none
+    code-overflow: wrap
+    code-fold: false
+    highlight-style: a11y-light
+    scrollable: true
+    footer: "Día 1 · Bloque 3 · Filip Andras · CIMCYC, Universidad de Granada"
+    chalkboard: false
+    embed-resources: true
+    include-after-body: [title_logos.html, row_fragments.html, breadcrumb.html]
+execute:
+  echo: true
+  eval: true
+  warning: false
+  message: false
+  cache: refresh 
+# Student version of the deck: the solution slides of the exercises are removed.
+---
+
+
+```{r}
+#| echo: false
+#| eval: true
+
+options(scipen = 999)
+library(tidyverse)
+library(here)   # the here() slide shows library(here) unevaluated; the later chunks need it
+```
+
+## Mapa del día 1 {.mapa-dia .current-b3}
+
+{{< include _mapa_dia1.qmd >}}
+
+# Data frames {.section-slide background-color="#43464B"}
+
+## ¿Qué es un data frame?
+
+- Un **data frame** es una tabla: 
+  - filas = observaciones, casos o participantes
+  - columnas = variables (o vectores)
+- Es la estructura más usada en análisis de datos:
+  - formato tidy: cada fila es un caso, cada columna es una variable.
+
+. . .
+
+:::: columns
+::: {.column width="50%"}
+![](img/tidy_rules_r4ds.png){.nostretch fig-align="center" height="330px"}
+:::
+
+::: {.column width="50%"}
+![Fuente: Geeks for Geeks](img/dataframe_geeksforgeeks.png){.framed .nostretch fig-align="center" height="330px"}
+:::
+::::
+
+## Crear un data frame a mano con `data.frame()`
+
+```{r}
+# creamos un data frame pequeño manualmente
+pacientes <- data.frame(
+  id     = c(1, 2, 3, 4),
+  grupo  = c("CBT", "placebo", "CBT", "placebo"),
+  edad   = c(34, 28, 45, 31),
+  bai    = c(28, 14, 35, 19)
+)
+
+pacientes
+```
+
+. . .
+
+
+## Errores comunes — crear un data frame {.code-scroll}
+
+- **Solución:** todas las columnas deben tener la misma longitud y separarse con comas.
+
+```{r}
+#| error: true
+# error 1: las columnas tienen tamaños distintos
+data.frame(
+  id    = c(1, 2, 3),
+  grupo = c("CBT", "placebo")
+)
+```
+
+. . .
+
+```{r}
+#| error: true
+# error 2: olvidar la coma entre columnas
+data.frame(
+  id    = c(1, 2, 3)
+  grupo = c("CBT", "placebo", "CBT")
+)
+```
+
+
+## Ejercicio 9 — crear tu propio data frame {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 5 minutos
+:::
+
+Crea un `data.frame()` con **5 filas** y estas columnas:
+
+1. `id` — números del 1 al 5
+2. `group` — alterna entre `"CBT"` y `"control"`
+3. `anxiety_pre` — puntuaciones ficticias entre 10 y 20
+4. `anxiety_post` — puntuaciones ficticias entre 5 y 15
+
+Comprueba las dimensiones del resultado con `dim()` (*pista:* `?dim`).
+
+## Estructura de un data frame `str()` {.baser-slide}
+
+```{r}
+str(pacientes)
+```
+
+## Explorar las dimensiones de un data frame `dim()`, `nrow()`, `ncol()`, `names()` {.baser-slide}
+
+```{r}
+dim(pacientes) # Filas y columnas a la vez: c(filas, columnas)
+```
+
+. . .
+
+```{r}
+nrow(pacientes) # solo filas
+```
+
+. . .
+
+```{r}
+ncol(pacientes) # solo columnas
+```
+
+
+
+## Explorar el data frame `names()`, `head()` y `tail()` {.baser-slide .code-scroll}
+. . .
+
+```{r}
+names(pacientes) # nombre de las columnas
+```
+
+. . .
+
+```{r}
+head(pacientes) # primeras filas 
+```
+
+. . .
+
+```{r}
+tail(pacientes, n = 2) # últimas 2 filas
+```
+
+## Acceder a columnas con `$` {.baser-slide .code-scroll}
+
+::: {.pseudocode .pc-grid}
+<div class="pc-lhs">df&#36;columna</div><div class="pc-rhs">→ extrae una columna como vector</div>
+<div class="pc-lhs">mean(df&#36;columna)</div><div class="pc-rhs">→ opera directamente sobre la columna</div>
+<div class="pc-lhs">df&#36;nueva &lt;- expresion</div><div class="pc-rhs">→ crea una nueva columna</div>
+:::
+
+. . .
+
+```{r}
+# extraer una columna como vector $
+pacientes$edad
+```
+
+. . .
+
+```{r}
+# crear una nueva columna lógica
+pacientes$bai_grave <- pacientes$bai > 30
+pacientes
+```
+
+
+## Indexación en data frames `[fila, columna]` {.baser-slide .smaller}
+
+La lógica es igual que en los vectores, pero ahora hay **dos dimensiones**: filas y columnas.
+
+::: {.pseudocode .pc-grid}
+<div class="pc-lhs">df[fila, columna]</div><div class="pc-rhs">→ una celda concreta</div>
+<div class="pc-lhs">df[fila, ]</div><div class="pc-rhs">→ una fila completa (todas las columnas)</div>
+<div class="pc-lhs">df[, columna]</div><div class="pc-rhs">→ una columna completa, por posicion</div>
+<div class="pc-lhs">df[, &quot;nombre&quot;]</div><div class="pc-rhs">→ una columna completa, por nombre</div>
+:::
+
+. . .
+
+```{r}
+pacientes[2, 3]        # fila 2, columna 3
+```
+
+. . .
+
+```{r}
+pacientes[1, ]         # fila 1 completa
+```
+
+. . .
+
+```{r}
+pacientes[, "edad"]    # columna "edad" completa
+```
+
+## Ejercicio 10 — explorar el data frame {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 8 minutos
+:::
+
+**Usando el data frame** `pacientes`, determina:
+
+::: {.steps}
+1. ¿Cuántos pacientes hay en el grupo CBT? ¿Y en el placebo? *Pista:* cuenta con una comparación y `sum()`
+2. ¿Cuál es la media de `bai`?
+3. ¿Cuántos años tiene la persona de mayor edad?
+4. Crea una columna de texto `bai_categoria`: `"grave"` si `bai` es 26 o más (punto de corte del BAI para ansiedad grave) y `"leve-moderado"` si no. *Pista:* `ifelse()`
+:::
+
+::: {.callout-tip}
+**Nota:** para operar con una columna, primero hay que sacarla del data frame con `$`
+:::
+
+# Paquetes en R {.section-slide background-color="#43464B"}
+
+## ¿Qué es un paquete?
+
+::: {.incremental}
+- R base tiene muchas funciones, pero los **paquetes** extienden sus capacidades.
+- Se trabaja mucho más con paquetes que con R Base
+- Un paquete es una colección de funciones creada por la comunidad
+- Más de 25.000 paquetes en [CRAN](https://cran.r-project.org/)
+- Se instalan **una vez**, se cargan en **cada sesion**
+:::
+
+. . .
+
+```{r}
+#| eval: false
+
+# instalar una vez (solo la primera vez)
+install.packages("tidyverse")
+
+# cargar al inicio de cada script
+library(tidyverse)
+```
+
+## El `tidyverse`
+
+- El **tidyverse** es una colección de paquetes para organizar, visualizar y analizar datos.
+- `library(tidyverse)` carga **todos** los paquetes a la vez.
+
+. . .
+
+::::: columns
+::: {.column width="40%"}
+- `readr` — leer datos (CSV, TSV...)
+- `dplyr` — manipular tablas
+- `tidyr` — reorganizar datos
+- `ggplot2` — visualización
+- `stringr` — texto
+- `forcats` — factores
+:::
+
+::: {.column width="60%"}
+![El flujo de trabajo (R for Data Science): cada paso tiene su paquete](img/r4ds_workflow.png){fig-align="center" width="100%"}
+:::
+:::::
+
+
+# Importar o leer datos {.section-slide background-color="#43464B"}
+
+## La más fácil: hacerlo directamente `click-and-point`
+
+:::: columns
+
+::: {.column width="35%"}
+
+- Panel de archivos `File` → `[buscar el archivo]` → `Click sobre el archivo` → `Import dataset` → `Import`
+- **Nota:** No se guarda en el script (hay que copiarlo de la consola)
+- No se puede reproducir (ni siquiera tu mismo/a)
+:::
+
+::: {.column width="65%"}
+
+![](img/import_data_click.png){.framed}
+:::
+
+::::
+
+## Importar un CSV desde el script: `readr::read_csv()`
+
+- `read_csv()` viene del paquete `readr` (parte del tidyverse). Lee archivos `.csv` y devuelve un **tibble** (un data frame moderno; más eficiente).
+
+```{r}
+#| eval: false
+
+library(tidyverse)
+
+# leer un CSV con ruta relativa desde la raíz del proyecto
+# escribimos la ruta del archivo entre comillas
+gad <- readr::read_csv("data/raw_data/data_gad.csv")
+```
+
+. . .
+
+::: {.callout-note}
+Después de cargar `library(tidyverse)`, puedes escribir `read_csv()` sin el prefijo `readr::`. El prefijo aquí es para que sepas de dónde viene la función.
+:::
+
+## Rutas relativas vs. absolutas
+
+::: {.callout-tip}
+## Rutas relativas vs. absolutas
+Usa siempre **rutas relativas** desde la raiz del proyecto R.
+`"data/raw_data/data_gad.csv"` funciona en cualquier ordenador.
+`"/Users/nombre/Documents/..."` solo funciona en el tuyo.
+:::
+
+. . .
+
+```r
+# si fuera una ruta absoluta
+gad <- read_csv("/Users/tu_nombre/curso_R/data/raw_data/data_gad.csv")
+```
+
+## La forma antigua: `getwd()` y `setwd()`
+
+```{r}
+getwd()   # "get working directory": donde esta R ahora mismo
+```
+
+. . .
+
+```{r}
+#| eval: false
+# "set working directory": fijar esa carpeta a mano
+# (o el menu Session > Set Working Directory > Choose Directory)
+setwd("/Users/tu_nombre/curso_R")
+```
+
+. . .
+
+::: {.callout-warning}
+## Obsoleto
+`setwd()` lleva una ruta absoluta: funciona en tu ordenador y falla en cualquier otro (y en el tuyo, en cuanto muevas la carpeta). Lo verás en scripts antiguos; no lo uses. `getwd()` sigue siendo útil para saber dónde estás.
+:::
+
+## La forma recomendada: `here()`
+
+`here()` construye las rutas desde la **raíz del proyecto** (la carpeta del `.Rproj`). Tres pasos:
+
+::: {.buena-practica}
+**1. Abre siempre RStudio desde el proyecto**: doble clic en `exercises.Rproj`. Es lo que le dice a `here()` dónde está la raíz; un script abierto suelto no sabe en qué proyecto está.
+:::
+
+. . .
+
+**2.** Carga `here` y comprueba la raíz:
+
+```{r}
+#| eval: false
+library(here)
+here()
+#> [1] "/Users/tu_nombre/curso_R/exercises"
+```
+
+. . .
+
+**3.** Construye las rutas con `here()`: cada carpeta es un argumento y `here()` pone las barras.
+
+```{r}
+#| eval: false
+gad <- read_csv(here("data", "raw_data", "data_gad.csv"))
+```
+
+## Nuestro dataset de ejemplo: `data_gad.csv`
+
+Datos de 12 pacientes con **Trastorno de Ansiedad Generalizada (GAD)**:
+CBT vs. lista de espera, puntuaciones GAD-7 antes y después.
+
+```{r}
+# cargamos los datos del estudio GAD
+gad <- read_csv(here("data", "raw_data", "data_gad.csv"))
+head(gad)   # las primeras 6 filas (gad tiene 12)
+```
+
+. . .
+
+- El mensaje de la consola dice el tipo asignado a cada columna. Verificar
+
+## Problema 1 — columna leída como texto
+
+Mirad el tipo de `gad_pre`:
+
+```{r}
+# gad_pre debería ser numérica, pero...
+class(gad$gad_pre)
+```
+
+. . .
+
+```{r}
+# hay un "N/A" como texto en la fila 11
+gad$gad_pre
+```
+
+. . .
+
+`read_csv()` ha interpretado toda la columna como `character` porque un valor
+es la cadena `"N/A"` — no un `NA` real.
+
+## Problema 2 — `NA` reales en otras columnas
+
+```{r}
+# gad_post tiene NAs reales (escritos como NA en el CSV)
+gad$gad_post
+```
+
+. . .
+
+```{r}
+# cuántos NAs hay por columna?
+colSums(is.na(gad))
+```
+
+## Solución: decirle a `read_csv()` que es `NA`
+
+```{r}
+# indicamos que "N/A" y "NA" deben leerse como NA
+gad <- read_csv(
+  here("data", "raw_data", "data_gad.csv"),
+  na = c("N/A", "NA")
+)
+
+# ahora gad_pre es numérica
+class(gad$gad_pre)
+```
+
+. . .
+
+```{r}
+# y los NAs estan bien identificados
+colSums(is.na(gad))
+```
+
+## Errores comunes — read_csv()
+
+```{r}
+#| error: true
+# error 1: ruta incorrecta
+datos <- read_csv(here("data", "archivo_que_no_existe.csv"))
+```
+
+. . .
+
+```{r}
+#| error: true
+# error 2: olvidar cargar readr (si no tienes tidyverse cargado)
+datos <- read_csv_wrong(here("data", "raw_data", "data_gad.csv"))
+```
+
+. . .
+
+**Solución:** revisa la ruta con `file.exists(here("data", "archivo.csv"))` y asegúrate de tener `library(tidyverse)` cargado al inicio del script.
+
+## Otros formatos de importación {}
+
+No todos los datos vienen en CSV. Estas son las funciones más comunes:
+
+| Formato | Paquete | Función |
+|---|---|---|
+| Excel (`.xlsx`) | `readxl` | `read_excel()` |
+| SPSS (`.sav`) | `haven` | `read_spss()` |
+| Stata (`.dta`) | `haven` | `read_dta()` |
+| SAS (`.sas7bdat`) | `haven` | `read_sas()` |
+| Tab-separated (`.tsv`, `.txt`) | `readr` | `read_tsv()` / `read_delim()` |
+| Cualquier formato | `rio` | `import()` |
+
+::: {.callout-tip}
+## ¿Migrando desde SPSS?
+`haven::read_spss()` lee ficheros `.sav` directamente — no necesitas exportar a CSV primero. Preserva las etiquetas de valor como atributos.
+:::
+
+## `readxl::read_excel()` — ficheros de Excel
+
+```{r}
+#| eval: false
+
+# instalar (solo la primera vez):
+# install.packages("readxl")
+
+library(readxl)
+
+# leer la primera hoja por defecto
+datos <- read_excel(here("data", "encuesta.xlsx"))
+
+# leer una hoja específica
+datos <- read_excel(here("data", "encuesta.xlsx"), sheet = "Resultados")
+
+# saltar las primeras 3 filas (útil si hay un encabezado decorativo)
+datos <- read_excel(here("data", "encuesta.xlsx"), skip = 3)
+```
+
+::: {.callout-note}
+`readxl` **no** se carga con `library(tidyverse)`. Hay que cargarlo aparte.
+:::
+
+## `haven::read_spss()` — ficheros de SPSS {.code-scroll}
+
+```{r}
+#| eval: true
+
+# instalar (solo la primera vez):
+# install.packages("haven")
+library(haven)
+```
+
+. . .
+
+```{r}
+# leer un fichero .sav
+encuesta <- haven::read_sav(here("data", "raw_data", "encuesta.sav"))
+encuesta
+```
+
+. . .
+
+::: {.callout-tip}
+`haven` también lee ficheros de **Stata** (`read_dta()`) y **SAS** (`read_sas()`). No se carga con `tidyverse`.
+:::
+
+## `rio::import()` — el comodín universal
+
+:::: columns
+::: {.column width="64%"}
+```{r}
+#| eval: false
+
+# instalar (solo la primera vez):
+# install.packages("rio")
+
+library(rio)
+
+# detecta el formato por la extension
+datos_csv   <- import(here("data", "archivo.csv"))
+datos_excel <- import(here("data", "archivo.xlsx"))
+datos_spss  <- import(here("data", "archivo.sav"))
+datos_stata <- import(here("data", "archivo.dta"))
+```
+
+::: {.callout-note .fragment}
+`rio` es muy cómodo cuando trabajas con muchos formatos distintos. Por detrás usa `readr`, `readxl`, `haven`, etc.
+:::
+:::
+
+::: {.column width="36%"}
+![](img/swiss_army_knife.png){.nostretch fig-align="center" height="520px"}
+:::
+::::
+
+## Nombres de columnas: estilo `snake_case`
+
+::: {.buena-practica}
+Nombres de columna en `snake_case`: minúsculas, palabras separadas por `_`, sin espacios, puntos ni acentos. `gad_pre`, `gad_post`, `session_n` ya lo cumplen.
+:::
+
+. . .
+
+En otros datasets encontrarás nombres como `GAD.Pre` o `SessionN`. El paquete `janitor` los limpia automáticamente:
+
+```{r}
+#| eval: false
+
+install.packages("janitor")
+```
+
+```{r}
+#| eval: false
+
+library(janitor)
+
+# convierte todos los nombres a snake_case
+gad <- gad |> 
+  clean_names()
+
+names(gad)
+```
+
+# Exploración inicial de datos {.section-slide background-color="#43464B"}
+
+## El flujo de exploración
+
+Cuando recibes un dataset nuevo, se recomienda seguir este orden:
+
+. . .
+
+::: {.pseudocode .pc-grid}
+<div class="pc-lhs">1&#46; dim(df)</div><div class="pc-rhs">→ cuantas filas y columnas?</div>
+<div class="pc-lhs">2&#46; names(df)</div><div class="pc-rhs">→ como se llaman las columnas?</div>
+<div class="pc-lhs">3&#46; glimpse(df)</div><div class="pc-rhs">→ que tipo tiene cada columna?</div>
+<div class="pc-lhs">4&#46; head(df)</div><div class="pc-rhs">→ como son los primeros datos?</div>
+<div class="pc-lhs">5&#46; summary(df)</div><div class="pc-rhs">→ estadisticos descriptivos</div>
+<div class="pc-lhs">6&#46; colSums(is.na(df))</div><div class="pc-rhs">→ hay valores ausentes?</div>
+:::
+
+## `glimpse()` del tidyverse
+
+`glimpse()` es como `str()` pero más legible:
+
+```{r}
+# visión compacta del dataset
+glimpse(gad)
+```
+
+## `summary()` sobre el dataset completo {.code-scroll}
+
+```{r}
+# estadísticos descriptivos de todas las columnas
+summary(gad)
+```
+
+. . .
+
+Para variables numéricas: mínimo, cuartiles, media y máximo.
+Para variables de texto: clase y longitud.
+
+## Detectar valores ausentes
+
+```{r}
+# NAs por columna
+colSums(is.na(gad))
+```
+
+. . .
+
+```{r}
+# total de NAs en todo el dataset
+sum(is.na(gad))
+```
+
+## `table()` para variables categóricas
+
+```{r}
+# frecuencia de cada grupo
+table(gad$group)
+```
+
+
+
+## Ejercicio 11 — explorar el dataset GAD {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 20 minutos
+:::
+
+:::: columns
+
+::: {.column width="58%"}
+**Empieza por aquí**
+
+::: {.steps}
+1. Carga `data_gad.csv` con `here()` y `na = c("N/A", "NA")`, y comprueba con `glimpse()` que `gad_pre` y `gad_post` son numéricas
+2. ¿Cuántos pacientes no tienen `gad_post`? ¿Cuál es su `patient_id`?
+3. ¿Cuál es la puntuación GAD-7 media **antes** (`gad_pre`) y **después** (`gad_post`) del tratamiento?
+4. Crea la columna `mejora` = `gad_pre - gad_post`. ¿Cuál es la mejora media?
+:::
+:::
+
+::: {.column width="42%"}
+**Si te sobra tiempo**
+
+::: {.steps}
+1. ¿Cuántos pacientes del grupo CBT tenían GAD **grave** antes del tratamiento? (GAD-7 ≥ 15)
+2. ¿Cuál es la mejora media en el grupo CBT? ¿Y en lista de espera?
+3. Selecciona las filas del grupo CBT con `gad_post` disponible. *Pista:* `gad[condicion, ]` (la columna se deja vacía)
+:::
+:::
+
+::::
+
+## Resumen del bloque 3
+
+::: {.rain .b3}
+<div class="rain-col"><div class="tile"><span>Data frames</span></div><div class="rain-drops fragment"><code class="chip">data.frame()</code><code class="chip">df&#36;columna</code><code class="chip">df&#36;nueva &lt;- ...</code><code class="chip">df[fila, columna]</code><code class="chip">nrow()  ncol()</code><code class="chip">dim()</code><code class="chip">names()</code><code class="chip">head()  tail()</code><code class="chip">str()</code><code class="chip">ifelse()</code></div></div>
+<div class="rain-col"><div class="tile"><span>Paquetes</span></div><div class="rain-drops fragment"><code class="chip">install.packages()</code><code class="chip">library()</code><code class="chip">paquete::funcion()</code></div></div>
+<div class="rain-col"><div class="tile"><span>Importar datos</span></div><div class="rain-drops fragment"><code class="chip">read_csv()</code><code class="chip">na = c(&quot;N/A&quot;, &quot;NA&quot;)</code><code class="chip">read_excel()</code><code class="chip">read_sav()</code><code class="chip">import()</code><code class="chip">clean_names()</code><code class="chip">here()</code><code class="chip">getwd()</code></div></div>
+<div class="rain-col"><div class="tile"><span>Exploración inicial</span></div><div class="rain-drops fragment"><code class="chip">glimpse()</code><code class="chip">summary()</code><code class="chip">colSums(is.na())</code><code class="chip">sum(is.na())</code><code class="chip">table()</code></div></div>
+:::
+
+## Próxima sesión (16 de octubre)
+
+Proyectos de RStudio y manipulación de datos con el tidyverse:
+`select()`, `filter()`, `arrange()`, `mutate()`, `group_by()`, `summarise()`
+
+# Mentimeter {.section-slide background-color="#43464B"}
+
+## Mentimeter ¿Cómo ha ido el día?
+
+::::: columns
+::: {.column width="50%"}
+Escanea el código QR o entra en:
+
+[form.menti.com/s/aljx2ito5diz](https://form.menti.com/s/aljx2ito5diz)
+
+Dos minutos de feedback: qué ha quedado claro, qué no, y qué cambiarías para la próxima sesión.
+:::
+
+::: {.column width="50%"}
+![](img/menti_qr_feedback.png){fig-align="center" width="70%"}
+:::
+:::::
+

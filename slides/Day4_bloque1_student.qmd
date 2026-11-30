@@ -1,0 +1,1036 @@
+---
+title: "Introducción a la programación y análisis de datos en R"
+subtitle: "Día 4 · Bloque 1 — Introducción a la visualización de datos con ggplot2 y la gramática de gráficos"
+author:
+  - name: "Filip Andras"
+    affiliations:
+      - name: "CIMCYC — Universidad de Granada"
+date: "2026-10-30"
+date-format: "D MMMM YYYY"
+lang: es
+format:
+  revealjs:
+    theme: [simple, custom.scss]
+    slide-number: "c/t"
+    width: 1600
+    height: 900
+    margin: 0.1
+    center: false
+    controls: true
+    transition: none
+    background-transition: none
+    code-overflow: wrap
+    code-fold: false
+    highlight-style: a11y-light
+    scrollable: true
+    footer: "Día 4 · Bloque 1 · Filip Andras · CIMCYC, Universidad de Granada"
+    chalkboard: false
+    embed-resources: true
+    include-after-body: [title_logos.html, row_fragments.html, breadcrumb.html, verb_highlight.html]
+execute:
+  echo: true
+  eval: true
+  warning: false
+  message: false
+  cache: refresh
+# Student version of the deck: the solution slides of the exercises are removed.
+---
+
+
+```{r}
+#| echo: false
+#| eval: true
+library(tidyverse)
+library(here)   # rutas desde la raiz del proyecto
+options(scipen = 999)
+data_trial <- read_csv(here("data", "raw_data", "data_clinical_trial.csv"))
+# paleta por defecto de todo el deck: Okabe-Ito (apta para daltonicos) en vez de los colores de serie de ggplot2
+options(ggplot2.discrete.fill   = palette.colors(palette = "Okabe-Ito")[-1],
+        ggplot2.discrete.colour = palette.colors(palette = "Okabe-Ito")[-1])
+```
+
+## Repaso del curso
+
+| Día 1 · 9 oct | Día 2 · 16 oct | Día 3 · 23 oct | Día 4 · 30 oct |
+|---------------|---------------|---------------|---------------|
+| Intro a R y RStudio, primer script | Proyectos, pipe, tidyverse: `select()` y `filter()` | Reestructurar datos: `pivot_longer()`, `pivot_wider()`; descriptivos: `describe()` | Visualización de datos con `ggplot2` |
+| R como calculadora, variables, vectores y `NA` | Transformar datos: `mutate()`, `arrange()`, `case_when()`, unir tablas | La fórmula `VD ~ VI`; correlación: `cor.test()`; comparar dos grupos: `t.test()` | Reportes reproducibles con Quarto |
+| Data frames, paquetes e importar datos | Resumir por grupos: `group_by()` + `summarise()`; la Tabla 1 | ANOVA de una vía y ANOVA mixto: `aov_car()`, `emmeans()` | Ejercicio final: el informe del ensayo en Quarto; comentarios, preguntas, siguientes pasos |
+
+## Mapa del día 4 {.mapa-dia .current-b1}
+
+{{< include _mapa_dia4.qmd >}}
+
+## El paquete de este bloque: `ggplot2` {.tv-focus .focus-ggplot2}
+
+{{< include _tidyverse_hexes.qmd >}}
+
+::: {style="font-size: 0.75em; margin-top: 0.2em; text-align: center;"}
+Haz clic en `ggplot2` para abrir su chuleta oficial (*cheatsheet*).
+:::
+
+# Visualización de Datos {.section-slide background-color="#43464B"}
+
+## R for Data Science
+
+::::: columns
+::: {.column width="40%"}
+![](img/r4ds_2ed_cover.png){width="85%"}
+:::
+
+::: {.column width="60%"}
+-   [Cap. 1. Visualization. En *R for Data Science*. 2ed.](https://r4ds.hadley.nz/data-visualize.html)
+:::
+:::::
+
+## Visualización de Datos en R: Algunos recursos
+
+::::: columns
+::: {.column width="50%"}
+![](img/dv-cover-2esample.png){.nostretch height="600px"}
+:::
+
+::: {.column width="50%"}
+-   [Healy (2026). Data Visualization. A practical introduction](https://socviz.co/)
+:::
+:::::
+
+## Fundamentals of Data Visualization
+
+::::: columns
+::: {.column width="40%"}
+![](img/wilke_dataviz_cover.png){width="85%"}
+:::
+
+::: {.column width="60%"}
+-   [Wilke (2019). *Fundamentals of Data Visualization*](https://clauswilke.com/dataviz/) — libro completo, gratuito en línea
+:::
+:::::
+
+## Visualización de Datos en R: para inspirarse
+
+::: {.incremental}
+-   [The R Graph Gallery](https://r-graph-gallery.com/)
+-   [The React Graph Gallery](https://www.react-graph-gallery.com/)
+-   [From Data to Viz](https://www.data-to-viz.com/#stackedarea)
+-   [Data Viz Inspiration](https://www.dataviz-inspiration.com/)
+-   [Top R Graph Examples: A curated collection](https://r-graph-gallery.com/best-r-chart-examples)
+:::
+
+## Cambios en la Visualización de Datos en R [The R Graph Gallery](https://r-graph-gallery.com/) {.titulo-largo}
+
+::::: columns
+::: {.column width="75%"}
+![](img/rgraphgallery_email.jpg)
+:::
+
+::: {.column width="25%"}
+::: {.incremental}
+-   AI puede hacer gráficos por ti
+-   Los gráficos cuentan historias
+-   Pensar críticamente qué y cómo presentar los datos y las historias
+:::
+:::
+:::::
+
+## Mira los datos para evitar errores
+
+![Healy (2026). Figure 1.5: What data patterns can lie behind a correlation? The correlation coefficient in all these plots is 0.6. Figure adapted from code by Jan Vanhove.](img/fig-ch-01-correlations.png)
+
+## Sigue explorando los datos
+
+![](img/fig-ch-01-jackman-outlier.png)
+
+## Mira los datos para *ser más precisos/as*
+
+:::::: columns
+::: {.column width="50%"}
+![](img/fig-ch-01-democracy-nyt-version.png)
+:::
+
+:::: {.column width="50%"}
+::: fragment
+![](img/fig-ch-01-democracy-voeten-version-2.png)
+:::
+::::
+::::::
+
+## ¿Qué hace a un gráfico "malo"?
+
+::::: columns
+::: {.column width="\"70%"}
+![](img/fig-ch-01-chartjunk-life-expectancy.png)
+:::
+
+::: {.column width="30%"}
+::: {.incremental}
+-   Información innecesaria ("*junk info*")
+-   Perspectivas que dificultan la comparación
+-   Datos engañosos o difíciles de interpretar
+:::
+:::
+:::::
+
+## Visualización de datos combina algo de ciencia y artesanía
+
+::::: columns
+::: {.column width="60%"}
+> Graphical excellence is the well-designed presentation of interesting data—a matter of substance, of statistics, and of design … \[It\] consists of complex ideas communicated with clarity, precision, and efficiency. … \[It\] is that which gives to the viewer [the greatest number of ideas in the shortest time with the least ink in the smallest space]{.mark} … \[It\] is nearly always multivariate … And graphical excellence [requires telling the truth about the data]{.mark}. (Tufte 1983, 51).
+:::
+
+::: {.column width="40%"}
+![](img/81ud7Ri9kFL.jpg)
+:::
+:::::
+
+## Tufte en `ggplot2`: el paquete `ggthemes` {.smaller}
+
+La misma información con la mínima tinta: `theme_tufte()` quita fondo, rejilla y bordes; `geom_tufteboxplot()` reduce la caja a un punto (mediana) y dos líneas (cuartiles y rango).
+
+:::: columns
+::: {.column width="50%"}
+```{r}
+#| code-fold: true
+#| fig-width: 6.5
+#| fig-height: 5
+# el boxplot de ggplot2 tal cual sale
+ggplot(data = data_trial,
+       mapping = aes(x = group, y = anxiety_post)) +
+  geom_boxplot()
+```
+:::
+
+::: {.column width="50%" .fragment}
+```{r}
+#| code-fold: true
+#| warning: false
+#| fig-width: 6.5
+#| fig-height: 5
+# install.packages("ggthemes")
+library(ggthemes)
+
+ggplot(data = data_trial,
+       mapping = aes(x = group, y = anxiety_post)) +
+  geom_tufteboxplot() +
+  labs(x = "Grupo", y = "Ansiedad despues (BAI)") +
+  theme_tufte(base_size = 16)
+```
+:::
+::::
+
+## ¿Qué hace a un gráfico bueno? {.smaller}
+
+Cada propiedad visual (posición, **color**, **forma**, tamaño) es un **canal**. Mismos datos del ensayo, mismos canales (color + forma):
+
+:::: columns
+::: {.column width="50%"}
+```{r}
+#| echo: false
+#| fig-width: 6.5
+#| fig-height: 5.8
+# color + forma = centro x sexo: seis categorias sin relacion con la ansiedad
+data_trial |>
+  mutate(centro_sexo = paste(site_id, sex, sep = " / ")) |>
+  ggplot(aes(x = anxiety_pre, y = anxiety_post,
+             color = centro_sexo, shape = centro_sexo)) +
+  geom_point(size = 2.4, alpha = 0.85) +
+  scale_color_brewer(palette = "Set2") +
+  labs(x = "Ansiedad antes (BAI)", y = "Ansiedad despues (BAI)",
+       color = NULL, shape = NULL) +
+  theme_minimal(base_size = 16) +
+  theme(legend.position = "top")
+```
+
+::: {.fragment}
+Color y forma = **centro × sexo**: no hay estructura, los canales solo añaden ruido
+:::
+:::
+
+::: {.column width="50%"}
+```{r}
+#| echo: false
+#| fig-width: 6.5
+#| fig-height: 5.8
+# color + forma = grupo de tratamiento: la estructura existe y se ve
+ggplot(data_trial, aes(x = anxiety_pre, y = anxiety_post,
+                       color = group, shape = group)) +
+  geom_point(size = 2.4, alpha = 0.85) +
+  scale_color_brewer(palette = "Dark2") +
+  labs(x = "Ansiedad antes (BAI)", y = "Ansiedad despues (BAI)",
+       color = NULL, shape = NULL) +
+  theme_minimal(base_size = 16) +
+  theme(legend.position = "top")
+```
+
+::: {.fragment}
+Color y forma = **grupo de tratamiento**: hay estructura y los canales la muestran
+:::
+:::
+::::
+
+::: {.fragment}
+**Añade un canal solo si enseña algo**; si no, menos es más.
+:::
+
+## Consideraciones para un buen gráfico: tipo de visualización {.smaller .titulo-largo}
+
+::::: columns
+::: {.column width="58%"}
+![Figure 1.25: Cleveland and McGill's original results (top) and Heer and Bostock's replication with additions (bottom) for nine chart types.](img/fig-ch-01-heer-bostock-results.png){.nostretch height="560px"}
+:::
+
+::: {.column width="42%"}
+::: {.incremental}
+-   **El experimento** (Cleveland y McGill, 1984; réplica de Heer y Bostock, 2010): se muestran dos elementos de un gráfico y hay que estimar qué proporción es el pequeño del grande. Se mide el **error** de la estimación: punto = error medio, barra = intervalo; cuanto más a la izquierda, mejor se lee
+-   **Posición** sobre un eje común (T1-T3: puntos, barras alineadas): el menor error
+-   **Longitud** sin eje común (T4-T5: barras apiladas): algo peor
+-   **Ángulo** (T6: tarta) y **área** (T7-T9: burbujas, rectángulos): mucho peor
+-   Para comparar valores, usa **posición** (puntos o barras sobre un eje); evita tartas y burbujas
+:::
+:::
+:::::
+
+## ¿Qué es mejor? Atención a las escalas
+
+:::::: columns
+::: column
+![](img/fig-ch-01-bar-simple.png){width="70%"}
+:::
+
+:::: column
+::: fragment
+![](img/fig-ch-01-law-enrollments.png){width="70%"}
+:::
+::::
+::::::
+
+## ¿Por qué ggplot2?
+
+:::::: columns
+:::: column
+::: incremental
+-   Parte del tidyverse — consistente, elegante, potente
+-   Basado en la **Gramática de Gráficos**: construir plots capa por capa
+-   Altamente personalizable: colores, temas, facetas, anotaciones
+-   Salida de **calidad de publicación**
+-   Muchas posibilidades
+:::
+::::
+
+::: column
+![](img/make_the_chart-1.png){width="70%"}
+:::
+::::::
+
+# La gramática de los gráficos en `ggplot2` {.section-slide background-color="#43464B"}
+
+## Las capas de ggplot2 (*lo esencial*) {data-code-hl="data = mis_datos;;/(aes\\(|mi_variable_(x|y|color))/g;;geom_*();;/\\+ *$/"}
+
+::: incremental
+1.  **Datos**: el dataset que quieres visualizar
+2.  **Estéticas (`aes`)**: qué variables van en x, y, color, tamaño, forma...
+3.  **Geometrías (`geom_*`)**: cómo dibujar los datos (puntos, barras, líneas...)
+4.  Las capas se **suman** con `+`, no con el pipe `|>`: ggplot2 es anterior al pipe y construye el gráfico capa a capa
+:::
+
+```{r}
+#| echo: true
+#| eval: false
+ggplot(data = mis_datos, 
+       mapping = aes(x = mi_variable_x, 
+                      y = mi_variable_y, 
+                      color = mi_variable_color)) + 
+  geom_*() 
+```
+
+## Vamos a practicar: nuestro ensayo clínico {.smaller}
+
+```{r}
+#| output-location: slide
+# los datos que limpiamos el dia 2 y analizamos el dia 3
+library(tidyverse)
+library(here)
+
+data_trial <- read_csv(here("data", "raw_data", "data_clinical_trial.csv"))
+glimpse(data_trial)
+```
+
+## Lo que ya sabemos hacer: `boxplot()` en R base
+
+:::: columns
+::: {.column width="55%"}
+```{r}
+#| output-location: fragment
+#| fig-width: 7
+#| fig-height: 5
+# el grafico del dia 3
+boxplot(anxiety_post ~ group,
+        data = data_trial)
+```
+:::
+
+::: {.column width="45%"}
+::: {.incremental}
+- Una línea: perfecto para **explorar**
+- Pero para un informe o un artículo queremos: etiquetas legibles, los datos de cada paciente, colores, un tema limpio...
+- Cada uno de esos cambios es una **capa** en `ggplot2`: vamos a construir ese mismo gráfico paso a paso
+:::
+:::
+::::
+
+# Construir un gráfico paso a paso {.section-slide background-color="#43464B"}
+
+## El comando básico
+
+::::: columns
+::: {.column width="60%"}
+```{r}
+#| output-location: fragment
+ggplot(data = data_trial)
+```
+:::
+
+::: {.column width="40%"}
+::: {.incremental}
+-   Piensa en un "lienzo vacío"
+-   Se indican los datos, PERO...
+-   No se ha indicado **qué** variables usar, ni **cómo** visualizarlas
+-   Empezarás a pintar en **capas**
+:::
+:::
+:::::
+
+## Paso 1: el lienzo vacío con las variables a usar
+
+:::: columns
+::: {.column width="60%"}
+```{r}
+#| output-location: fragment
+ggplot(data = data_trial,
+       mapping = aes(x = group,
+                     y = anxiety_post))
+```
+:::
+
+::: {.column width="40%"}
+::: {.incremental}
+-   En el argumento `mapping`, se indican las estéticas `aes()`, que corresponden a las variables a usar
+-   Los argumentos `x` y `y` indican qué variables y en qué ejes: los mismos que en la fórmula `anxiety_post ~ group`
+-   Falta indicar **cómo** queremos visualizarla
+:::
+:::
+::::
+
+## Paso 2: añadir geometría — boxplot
+
+:::: columns
+::: {.column width="60%"}
+```{r}
+#| output-location: fragment
+ggplot(data = data_trial,
+       mapping = aes(x = group,
+                     y = anxiety_post)) +
+  geom_boxplot()
+```
+:::
+
+::: {.column width="40%" .smaller}
+::: {.incremental}
+-   Un `geom_*` es el objeto geométrico que utiliza un gráfico para representar los datos
+-   Los diferentes `geoms` se acceden mediante funciones que empiezan por `geom_`
+    -   [ggplot2](https://ggplot2.tidyverse.org/reference/index.html) o la "Chuleta" [CheatSheet](https://rstudio.github.io/cheatsheets/data-visualization.pdf)
+    -   Los que veremos hoy: `geom_boxplot()`, `geom_jitter()`, `geom_point()`, `geom_smooth()`, `geom_histogram()`, `geom_violin()`, `geom_col()`
+-   Ya tenemos el `boxplot()` de R base; ahora, las capas
+:::
+:::
+::::
+
+## Paso 3a: mapear el color a una variable
+
+:::: columns
+::: {.column width="60%"}
+```{r}
+#| output-location: fragment
+ggplot(data = data_trial,
+       mapping = aes(x = group,
+                     y = anxiety_post,
+                     fill = group)) +
+  geom_boxplot()
+```
+:::
+
+::: {.column width="40%"}
+::: {.incremental}
+- `fill` = color de **relleno**; `color` = color del **contorno** (líneas y puntos)
+- Los `geoms` heredan las estéticas de `ggplot()`: si el grupo va en la raíz, todas las capas se agrupan
+- La leyenda aparece sola
+:::
+:::
+::::
+
+## Paso 3b: añadir los datos — `geom_jitter()` {data-code-hl="geom_jitter(width = 0.15;;/alpha = 0\\.\\d/g;;outliers = FALSE"}
+
+:::: columns
+::: {.column width="60%"}
+```{r}
+#| output-location: fragment
+#| fig-width: 7
+#| fig-height: 4.6
+ggplot(data = data_trial,
+       mapping = aes(x = group,
+                     y = anxiety_post,
+                     fill = group)) +
+  geom_boxplot(alpha = 0.7,
+               outliers = FALSE) +
+  geom_jitter(width = 0.15, alpha = 0.4)
+```
+:::
+
+::: {.column width="40%"}
+::: {.incremental}
+- Una capa más: cada paciente es un punto; `width` lo desplaza un poco en horizontal para que no se solapen
+- `alpha` = transparencia (0-1)
+- `outliers = FALSE` en el boxplot: los puntos extremos ya están en `geom_jitter()`, no los dibujamos dos veces
+:::
+:::
+::::
+
+## Paso 3c: estéticas propias de cada capa {.smaller data-code-hl="/(aes\\(color = sex\\)|fill = group)/g;;color = sex;;alpha = 0.6"}
+
+:::: columns
+::: {.column width="60%"}
+```{r}
+#| output-location: fragment
+ggplot(data = data_trial,
+       mapping = aes(x = group,
+                     y = anxiety_post,
+                     fill = group)) +
+  geom_boxplot(alpha = 0.7,
+               outliers = FALSE) +
+  geom_jitter(aes(color = sex),
+              width = 0.15, alpha = 0.6)
+```
+:::
+
+::: {.column width="40%"}
+::: {.incremental}
+- Cada `geom` puede tener su propio `aes()`: aquí los puntos se colorean por `sex` y las cajas siguen rellenas por `group`
+- Dentro de `aes()`, el color **depende de los datos**: cada paciente toma el color de su sexo
+- Fuera de `aes()`, el valor es **igual para todos** los puntos: `alpha = 0.6` es una transparencia fija. Lo mismo pasaría con `color = "red"` fuera de `aes()`: todos los puntos rojos
+:::
+:::
+::::
+
+## Paso 4: Extra: añadir etiquetas {.smaller data-code-hl="labs(;;/(x|y|title|fill)\\s+= \"[^\"]*\"/g;;/grafico_ansiedad( <-)?/g"}
+
+:::: columns
+::: {.column width="60%"}
+```{r}
+#| output-location: fragment
+#| fig-width: 7
+#| fig-height: 3.6
+# guardamos el grafico en un objeto
+# para seguir anadiendole capas
+grafico_ansiedad <- ggplot(data = data_trial,
+       mapping = aes(x = group,
+                     y = anxiety_post,
+                     fill = group)) +
+  geom_boxplot(alpha = 0.7,
+               outliers = FALSE) +
+  geom_jitter(width = 0.15, alpha = 0.4) +
+  labs(x     = "Grupo de tratamiento",
+       y     = "Ansiedad despues (BAI)",
+       title = "Ansiedad post por grupo",
+       fill  = "Grupo")
+grafico_ansiedad
+```
+:::
+
+::: {.column width="40%"}
+::: {.incremental}
+- Se van agregando capas: `labs()`
+- ¿Qué argumentos tiene `labs()`? (revisar `?labs`)
+- Un gráfico es un **objeto** como cualquier otro resultado: lo guardamos con `<-` y a partir de ahora solo le **sumamos capas**
+:::
+:::
+::::
+
+## Paso 5: Extra: añadir `themes` (formatos generales)
+
+:::: columns
+::: {.column width="60%"}
+```{r}
+#| output-location: fragment
+grafico_ansiedad +
+  theme_classic()
+```
+:::
+
+::: {.column width="40%"}
+::: {.fragment .incremental}
+- Pueden crear sus propios `themes()`
+- Pero, ya hay algunos themes prestablecidos
+![](img/ggthemes.png)
+:::
+:::
+::::
+
+## Paso 5 (extra): `theme_apa()` — formato de publicación
+
+:::: columns
+::: {.column width="60%"}
+```{r}
+#| output-location: fragment
+#| fig-width: 7
+#| fig-height: 4.6
+# install.packages("jtools")
+library(jtools)
+
+grafico_ansiedad +
+  theme_apa() +
+  # el eje x ya dice el grupo
+  theme(legend.position = "none")
+```
+:::
+
+::: {.column width="40%"}
+::: {.incremental}
+- `jtools::theme_apa()`: fondo blanco, sin rejilla, tipografía sobria: el formato que piden las revistas de psicología
+- Se añade como cualquier otro `theme_*()`; `theme()` después ajusta detalles (aquí, quitar la leyenda redundante)
+:::
+:::
+::::
+
+## Paso 5 (extra): paletas de colores {.smaller}
+
+Los colores por defecto de `ggplot2` se cambian con una capa `scale_fill_*()` (o `scale_color_*()` para contornos y puntos). Para elegir: [buscador de paletas de la R Graph Gallery](https://r-graph-gallery.com/color-palette-finder).
+
+:::: columns
+::: {.column style="width: 33%;" .fragment}
+```{r}
+#| eval: false
+# viridis: viene con ggplot2;
+# legible en gris y
+# para daltonicos
+grafico_ansiedad +
+  theme_classic() +
+  scale_fill_viridis_d()
+```
+```{r}
+#| echo: false
+#| fig-width: 4.6
+#| fig-height: 3.3
+grafico_ansiedad +
+  theme_classic() +
+  theme(legend.position = "none") +
+  scale_fill_viridis_d()
+```
+::: {style="font-size: 0.8em;"}
+[Las paletas de viridis](https://ggplot2.tidyverse.org/reference/scale_viridis.html)
+:::
+:::
+
+::: {.column style="width: 33%;" .fragment}
+```{r}
+#| eval: false
+# ggsci: paletas de revistas
+# (Lancet, NEJM, Nature...)
+library(ggsci)
+grafico_ansiedad +
+  theme_classic() +
+  scale_fill_lancet()
+```
+```{r}
+#| echo: false
+#| fig-width: 4.6
+#| fig-height: 3.3
+grafico_ansiedad +
+  theme_classic() +
+  theme(legend.position = "none") +
+  ggsci::scale_fill_lancet()
+```
+::: {style="font-size: 0.8em;"}
+[Todas las paletas de ggsci](https://nanx.me/ggsci/articles/ggsci.html)
+:::
+:::
+
+::: {.column style="width: 33%;" .fragment}
+```{r}
+#| eval: false
+# harrypotter: una paleta
+# por casa de Hogwarts
+library(harrypotter)
+grafico_ansiedad +
+  theme_classic() +
+  scale_fill_hp_d(
+    option = "Ravenclaw")
+```
+```{r}
+#| echo: false
+#| fig-width: 4.6
+#| fig-height: 3.3
+grafico_ansiedad +
+  theme_classic() +
+  theme(legend.position = "none") +
+  harrypotter::scale_fill_hp_d(option = "Ravenclaw")
+```
+::: {style="font-size: 0.8em;"}
+[Las casas y otras paletas de harrypotter](https://github.com/aljrico/harrypotter)
+:::
+:::
+::::
+
+::: {.fragment}
+En este deck todos los gráficos usan **Okabe-Ito** (apta para daltónicos), fijada una vez al principio: `options(ggplot2.discrete.fill = palette.colors(palette = "Okabe-Ito")[-1])` (y lo mismo con `ggplot2.discrete.colour`)
+:::
+
+## Paso 6: Extra: añadir usar `facets` {.smaller data-code-hl="facet_wrap(~ momento);;/(factor\\(momento,|levels = c\\(\"pre\", \"post\"\\))/g;;/^NOMATCH$/"}
+
+:::: columns
+::: {.column width="58%"}
+```{r}
+# para comparar pre y post hace falta
+# el formato largo (dia 3)
+datos_largo <- data_trial |>
+  pivot_longer(cols = c(anxiety_pre, anxiety_post),
+               names_to = "momento",
+               values_to = "anxiety",
+               names_prefix = "anxiety_") |>
+  mutate(momento = factor(momento,
+                          levels = c("pre", "post")))
+
+grafico_pre_post <- ggplot(data = datos_largo,
+       mapping = aes(x = group, y = anxiety,
+                     fill = group)) +
+  geom_boxplot(alpha = 0.7, outliers = FALSE) +
+  geom_jitter(width = 0.15, alpha = 0.4) +
+  labs(x = "Grupo", y = "Ansiedad (BAI)") +
+  theme_classic() +
+  theme(legend.position = "none") +
+  facet_wrap(~ momento)
+```
+:::
+
+::: {.column width="42%" .fragment}
+```{r}
+#| fig-width: 6.5
+#| fig-height: 5
+grafico_pre_post
+```
+:::
+::::
+
+::: {.incremental}
+- `facet_wrap()` separa el gráfico en paneles, uno por nivel de la variable (aquí, `momento`), con los **mismos ejes**, para poder compararlos
+- Los paneles siguen el **orden de los niveles** del factor: sin el `factor(levels = ...)`, `momento` sería texto y saldría por orden alfabético, "post" antes que "pre"
+- Es el gráfico del ANOVA mixto del día 3: antes no hay diferencias entre grupos, después sí
+:::
+
+## Combinar gráficos: `patchwork` {.smaller}
+
+Los gráficos son objetos y `patchwork` los **suma**: `|` (o `+`) lado a lado, `/` uno sobre otro, paréntesis para anidar (`(a | b) / c`); `plot_annotation(tag_levels = "A")` pone las letras de los paneles.
+
+```{r}
+#| output-location: fragment
+#| fig-width: 12
+#| fig-height: 3
+library(patchwork)   # install.packages("patchwork")
+
+# un segundo grafico: ansiedad antes frente a despues, una recta por grupo
+grafico_puntos <- ggplot(data = data_trial,
+                         mapping = aes(x = anxiety_pre, y = anxiety_post, color = group)) +
+  geom_point(alpha = 0.6) +            # cada paciente
+  geom_smooth(method = "lm") +         # recta de regresion (una por grupo, por el color)
+  labs(x = "Ansiedad antes (BAI)", y = "Ansiedad despues (BAI)", color = "Grupo") +
+  theme_classic()
+
+(grafico_ansiedad + theme_classic() | grafico_puntos) +   # | = lado a lado
+  plot_annotation(tag_levels = "A")                       # etiquetas A, B en los paneles
+```
+
+## Guardar el gráfico `ggsave()`
+
+```{r}
+#| echo: true
+#| eval: false
+
+# Guarda la ultima figura que esta en el panel de Figuras `Plots`
+ggsave(filename = here("output", "ansiedad_post_por_grupo.png"))
+
+# Guarda la figura (objeto) que se ha creado en el ambiente de trabajo,
+# con el tamano en pulgadas y la resolucion
+ggsave(filename = here("output", "ansiedad_post_por_grupo.png"),
+       plot     = nombre_del_objeto_en_el_ambiente,   # sin comillas
+       width    = 7, height = 5, dpi = 300)
+
+# El formato lo decide la extension del nombre: .png, .pdf, .svg, .tiff, .jpeg
+ggsave(filename = here("output", "ansiedad_post_por_grupo.pdf"),   # vectorial
+       plot     = nombre_del_objeto_en_el_ambiente,
+       width    = 7, height = 5)
+```
+
+::: {.incremental}
+- `.png` (o `.jpeg`) para pantalla y Word; `.pdf` o `.svg` (vectoriales, sin pérdida al ampliar) y `.tiff` para las revistas
+:::
+
+# Ejercicio 1 {.section-slide background-color="#43464B"}
+
+## Ejercicio 1 — Visualizar el ensayo {.exercise-slide}
+
+::: timer-box
+Tiempo: 20 minutos
+:::
+
+Abre `exercises/scripts/04_day4_bloque1_student.qmd`: tiene el código de estas diapositivas para ejecutarlo a la par, y al final el ejercicio.
+
+::: {.incremental .steps}
+1.  Haz el boxplot de `depression_post` por `group`, relleno por grupo, con los pacientes como puntos (`geom_jitter()`)
+2.  Añade etiquetas en español con `labs()`, el tema `theme_classic()` y quita la leyenda (`theme(legend.position = "none")`)
+3.  Haz un scatter plot de `anxiety_pre` (x) frente a `anxiety_post` (y), coloreado por `group`, con `alpha = 0.6` en los puntos y una recta por grupo con `geom_smooth(method = "lm")`. Etiquetas con `labs()`
+4.  *Extra*: pon `depression_pre` y `depression_post` en formato largo (`pivot_longer()`), separa el boxplot por momento con `facet_wrap()` y guárdalo en `output/` con `ggsave()`
+:::
+
+# Otros gráficos del ensayo {.section-slide background-color="#43464B"}
+
+## Volvemos al modelo del día 3: ¿sus residuos son normales?
+
+```{r}
+#| message: false
+#| warning: false
+# el ANOVA mixto del dia 3 (afex), sobre los datos largos del Paso 6
+library(afex)
+anova_mixto <- aov_car(anxiety ~ group * momento + Error(patient_id / momento),
+                       data = datos_largo)
+
+# los residuos del modelo, en un data frame: ggplot2 siempre parte de uno
+residuos <- tibble(residuo = residuals(anova_mixto))
+```
+
+::: {.incremental}
+- El día 3 miramos los residuos con `hist()` y `qqnorm()` de R base, que son rápidos pero poco vistosos
+- Los mismos dos gráficos en `ggplot2`, lado a lado con la versión de R base
+:::
+
+## Histograma de los residuos: R base vs `ggplot2` {.smaller}
+
+:::: columns
+::: {.column width="42%"}
+```{r}
+#| fig-width: 5
+#| fig-height: 3.6
+# R base (dia 3): una linea
+hist(x = residuals(anova_mixto))
+```
+:::
+
+::: {.column width="58%"}
+```{r}
+#| fig-width: 6.5
+#| fig-height: 3.6
+# densidad en vez de conteo, para superponer la normal
+ggplot(data = residuos, mapping = aes(x = residuo)) +
+  geom_histogram(mapping = aes(y = after_stat(density)),
+                 bins = 30, fill = "grey75",
+                 color = "white") +
+  # la curva normal con la media y la SD de los residuos
+  stat_function(fun  = dnorm,
+                args = list(mean = mean(residuos$residuo),
+                            sd   = sd(residuos$residuo)),
+                color = "firebrick", linewidth = 1) +
+  labs(x = "Residuo", y = "Densidad") +
+  theme_minimal()
+```
+:::
+::::
+
+## Q-Q plot de los residuos: R base vs `ggplot2` {.smaller}
+
+:::: columns
+::: {.column width="42%"}
+```{r}
+#| fig-width: 5
+#| fig-height: 3.6
+# R base (dia 3): dos lineas
+qqnorm(y = residuals(anova_mixto))
+qqline(y = residuals(anova_mixto))
+```
+:::
+
+::: {.column width="58%"}
+```{r}
+#| fig-width: 6.5
+#| fig-height: 3.6
+# sample: la variable que se compara con la normal
+ggplot(data = residuos, mapping = aes(sample = residuo)) +
+  stat_qq(alpha = 0.4) +                      # los puntos
+  stat_qq_line(color = "firebrick",   # recta de referencia
+               linewidth = 1) +
+  labs(x = "Cuantiles teoricos (normal)",
+       y = "Cuantiles de los residuos") +
+  theme_minimal()
+```
+:::
+::::
+
+## Violin plot — forma de la distribución
+
+```{r}
+#| output-location: fragment
+#| fig-width: 9
+#| fig-height: 3.3
+# violin + boxplot combinados: forma de la distribucion + resumen
+ggplot(data = data_trial,
+       mapping = aes(x = group, y = anxiety_post, fill = group)) +
+  geom_violin(alpha = 0.5) +             # la forma: densidad en espejo
+  geom_boxplot(width = 0.2,              # estrecho, dentro del violin
+               alpha = 0.8) +
+  labs(x = "Grupo", y = "Ansiedad despues (BAI)") +
+  theme_minimal() +
+  theme(legend.position = "none")        # el eje x ya dice el grupo
+```
+
+## Gráfico de barras con barras de error
+
+```{r}
+#| output-location: fragment
+#| code-fold: true
+# 1. media y error estandar por grupo: group_by() + summarise() del dia 2
+resumen_ansiedad <- data_trial |>
+  group_by(group) |>
+  summarise(media = mean(anxiety_post),
+            ee    = sd(anxiety_post) / sqrt(n()))   # error estandar = dt / raiz(n)
+
+# 2. una barra por grupo (geom_col usa el valor tal cual, no cuenta) + su error
+ggplot(data = resumen_ansiedad,
+       mapping = aes(x = group, y = media, fill = group)) +
+  geom_col(alpha = 0.7) +
+  geom_errorbar(mapping = aes(ymin = media - ee,   # extremo inferior: media - 1 EE
+                              ymax = media + ee),  # extremo superior: media + 1 EE
+                width = 0.2) +                     # anchura de los topes
+  labs(x = "Grupo", y = "Ansiedad media despues (BAI)") +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+## El gráfico del ANOVA mixto: pre y post por grupo {.smaller}
+
+```{r}
+#| output-location: fragment
+#| code-fold: true
+#| fig-width: 9
+#| fig-height: 4.6
+# los datos_largo del Paso 6: stat_summary() resume los datos de cada
+# grupo x momento al vuelo (media, intervalo) y los dibuja con el geom que le digas
+ggplot(data = datos_largo,
+       mapping = aes(x = momento, y = anxiety,
+                     color = group,     # un color por grupo
+                     group = group)) +  # y una linea por grupo (sin esto no une los puntos)
+  stat_summary(fun.data = mean_cl_normal,   # media + IC 95 % (normal)
+               geom     = "errorbar",       # dibujado como barra de error
+               width    = 0.1) +            # anchura de los topes
+  stat_summary(fun       = mean,            # la media...
+               geom      = "line",          # ...unida por lineas
+               linewidth = 1) +
+  stat_summary(fun  = mean,                 # y como punto
+               geom = "point",
+               size = 3) +
+  labs(x = "Momento", y = "Ansiedad (BAI), media e IC 95 %", color = "Grupo") +
+  theme_classic()
+```
+
+## Raincloud plot: pre y post por grupo (`ggdist`) {.smaller}
+
+Nube (densidad) + caja (resumen) + lluvia (cada paciente): tres capas en un mismo gráfico. Usa los `datos_largo` del Paso 6. El artículo que lo propone: [Allen et al. (2021), *Raincloud plots: a multi-platform tool for robust data visualization*](https://doi.org/10.12688/wellcomeopenres.15191.2).
+
+```{r}
+#| output-location: fragment
+#| code-fold: true
+#| fig-width: 11
+#| fig-height: 4.6
+# install.packages("ggdist")
+library(ggdist)
+
+grafico_raincloud <- ggplot(data = datos_largo,
+                            mapping = aes(x = momento, y = anxiety, fill = momento)) +
+  # la NUBE: media densidad, a la derecha de cada momento
+  ggdist::stat_halfeye(adjust        = 0.6,    # suavizado de la densidad (< 1 = mas detalle)
+                       width         = 0.5,    # anchura maxima de la nube
+                       justification = -0.3,   # la desplaza a la derecha, fuera de la caja
+                       .width        = 0,      # sin intervalo bajo la nube
+                       point_colour  = NA,     # sin el punto de la mediana (lo pone la caja)
+                       alpha         = 0.7) +  # transparencia
+  # la CAJA: el boxplot de siempre, estrecho
+  geom_boxplot(width    = 0.12,        # estrecho, para que quepa entre nube y lluvia
+                       outliers = FALSE,       # los extremos ya estan en la lluvia
+                       alpha    = 0.8) +
+  # la LLUVIA: un punto por paciente, apilados a la izquierda
+  ggdist::stat_dots(side          = "left",      # a la izquierda de la caja
+                    justification = 1.2,         # la separa de la caja
+                    binwidth      = 0.3,         # anchura de cada fila de puntos (en unidades de BAI)
+                    dotsize       = 0.9,         # tamano del punto
+                    alpha         = 0.5,
+                    overflow      = "compress") +  # si no caben, los aprieta en vez de salirse
+  facet_wrap(~ group) +                  # un panel por grupo
+  labs(x = "Momento", y = "Ansiedad (BAI)") +
+  theme_classic(base_size = 14) +
+  theme(legend.position = "none")        # el eje x ya dice el momento
+grafico_raincloud
+```
+
+## Raincloud + las predicciones del modelo {.smaller}
+
+Sobre los datos, lo que el ANOVA mixto del día 3 estima: media de cada grupo en cada momento con su IC 95 % (`emmeans()`), unidas por una línea.
+
+```{r}
+#| code-fold: true
+#| fig-width: 12
+#| fig-height: 4.6
+library(afex)      # aov_car()
+library(emmeans)   # emmeans()
+
+# 1. el modelo del dia 3 y sus medias estimadas por grupo y momento
+anova_mixto   <- aov_car(anxiety ~ group * momento + Error(patient_id / momento),
+                         data = datos_largo)
+medias_modelo <- emmeans(object = anova_mixto,
+                         specs  = ~ momento | group) |>   # medias de momento dentro de cada grupo
+  as_tibble()                                             # tabla: emmean, lower.CL, upper.CL...
+
+# 2. dos capas mas sobre el raincloud, con los datos del MODELO en vez de los pacientes
+grafico_raincloud +
+  geom_line(data        = medias_modelo,              # otra tabla para esta capa
+            mapping     = aes(x = momento, y = emmean,
+                              group = group),         # una linea por grupo
+            inherit.aes = FALSE,                      # no hereda fill = momento del raincloud
+            color       = "firebrick",             # un color fijo con nombre de R
+            linewidth   = 0.9,
+            alpha       = 0.8) +
+  geom_pointrange(data        = medias_modelo,
+                  mapping     = aes(x = momento, y = emmean,
+                                    ymin = lower.CL,   # IC 95 % del modelo
+                                    ymax = upper.CL),
+                  inherit.aes = FALSE,
+                  color       = "firebrick",             # un color fijo con nombre de R
+                  size        = 0.3,                  # punto pequeno: no tapa el intervalo
+                  linewidth   = 1.1,                  # grosor del intervalo
+                  alpha       = 0.9)
+```
+
+## Estadística en el gráfico: paquetes
+
+Hay paquetes que ponen el resultado de un test **encima** del gráfico (estrellas, corchetes entre grupos). No los usamos en el curso, pero conviene saber que existen:
+
+::: {.incremental}
+- [`ggpubr`](https://rpkgs.datanovia.com/ggpubr/): `stat_compare_means()` escribe la *p* del ANOVA o del *t*-test y dibuja los corchetes de cada pareja
+- [`ggsignif`](https://const-ae.github.io/ggsignif/): solo los corchetes de significación, como capa de `ggplot2`
+- [`ggstatsplot`](https://indrajeetpatil.github.io/ggstatsplot/): gráfico + test completo (estadístico, *p*, tamaño del efecto, *n*) en una línea
+- Cuidado: los corchetes por pareja suelen ser *t*-tests **sin corregir**. Para el informe, los post-hoc con `emmeans()` + Holm del día 3
+:::
+
+## Resumen del bloque 1
+
+::: {.rain .b1}
+<div class="rain-col"><div class="tile"><span>La gramática de <code>ggplot2</code></span></div><div class="rain-drops fragment"><code class="chip">ggplot()</code><code class="chip">aes()</code><code class="chip">+</code></div></div>
+<div class="rain-col"><div class="tile"><span>Construir un gráfico</span></div><div class="rain-drops fragment"><code class="chip">geom_boxplot()</code><code class="chip">geom_jitter()</code><code class="chip">aes(fill = )</code><code class="chip">alpha =</code><code class="chip">labs()</code><code class="chip">theme_classic()</code><code class="chip">theme_apa()</code><code class="chip">scale_fill_viridis_d()</code><code class="chip">facet_wrap()</code><code class="chip">patchwork: |  /</code><code class="chip">plot_annotation()</code><code class="chip">ggsave()</code></div></div>
+<div class="rain-col"><div class="tile"><span>Otros gráficos</span></div><div class="rain-drops fragment"><code class="chip">geom_point()</code><code class="chip">geom_smooth()</code><code class="chip">geom_histogram()</code><code class="chip">geom_violin()</code><code class="chip">geom_col()</code><code class="chip">geom_errorbar()</code><code class="chip">stat_summary()</code><code class="chip">stat_halfeye()</code><code class="chip">stat_dots()</code><code class="chip">geom_pointrange()</code><code class="chip">stat_function()</code><code class="chip">stat_qq()</code></div></div>
+:::
+

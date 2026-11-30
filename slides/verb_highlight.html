@@ -1,0 +1,170 @@
+<!-- On every slide whose title starts with a function name in code (e.g. `arrange()` — ...),
+     put an orange box around that function name wherever it appears in the slide's code.
+     A slide can also list its verbs explicitly: ## Title {data-verbs="group_by summarise"},
+     or any literal piece of code: ## Title {data-hl="group, sex|.by"}.
+     Formula roles (day 3): ## Title {data-f-vd="anxiety_post" data-f-vi="group" data-f-id="patient_id"} colours
+     those names (classes .f-vd / .f-vi / .f-id) only on code lines that contain a "~".
+     Output pieces: ## Title {data-out-hl="-0.4354081|t = -8.3493"} outlines those literal pieces of the
+     OUTPUT, one at a time, in step with the slide's list fragments (k-th piece <-> k-th list item).
+     Static output marks: ## Title {data-out-mark="/p-value [=<] [0-9.e-]+/g;;large"} outlines every match.
+     Code pieces in step with the list: ## Title {data-code-hl="mis_datos;;/mi_variable_(x|y)/g;;geom_*()"} outlines
+     the k-th piece of the slide's SOURCE code (every match on every code line) while the k-th list item is current;
+     separator ";;" so a regex may contain "|".
+     Targets in both attributes may be literal strings or /regex/flags.
+     Objects: ## Title {data-obj="matriz_cor|matriz_p"} gives each object name its own colour (.obj-1, .obj-2)
+     wherever it appears in the code, to show what is created and what goes into each function.
+     Static highlight: no fragments involved. Styles: .verb-hl in custom.scss. -->
+<script>
+// data-hl="text1|text2": outline any literal piece of code on the slide (e.g. "group, sex" or ".by"),
+// even when it spans several highlighted tokens of a line. Each code line is searched separately.
+function hlText(sec, target, cls, formulaOnly) {
+  sec.querySelectorAll('pre code > span').forEach(function (line) {
+    var full = line.textContent, from = 0, hits = [];
+    if (formulaOnly && full.indexOf('~') === -1) return;   // formula roles: only lines with a formula
+    while ((from = full.indexOf(target, from)) !== -1) { hits.push(from); from += target.length; }
+    hits.reverse().forEach(function (start) {          // right to left: earlier offsets stay valid
+      var walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT), node, pos = 0, sN, sO, eN, eO;
+      var end = start + target.length;
+      while ((node = walker.nextNode())) {
+        var len = node.textContent.length;
+        if (sN === undefined && start < pos + len) { sN = node; sO = start - pos; }
+        if (end <= pos + len) { eN = node; eO = end - pos; break; }
+        pos += len;
+      }
+      if (!sN || !eN) return;
+      var range = document.createRange(); range.setStart(sN, sO); range.setEnd(eN, eO);
+      var wrap = document.createElement('span'); wrap.className = cls || 'verb-hl';
+      wrap.appendChild(range.extractContents()); range.insertNode(wrap);
+    });
+  });
+}
+
+// Output highlighting. A target is either a literal string or a regular expression written as /pattern/flags
+// (no "|" inside a pattern used in data-out-hl, no ";;" inside one used in data-out-mark).
+function outMatcher(t) {
+  var m = t.match(/^\/(.*)\/([gimsuy]*)$/);
+  return m ? new RegExp(m[1], m[2]) : t;
+}
+// [start, end] of the matches of a target in a text: all matches for a /.../g regex, otherwise the first one
+function outMatches(text, target) {
+  var res = [];
+  if (typeof target === 'string') {
+    var i = text.indexOf(target);
+    if (i !== -1) res.push([i, i + target.length]);
+  } else if (target.global) {
+    var m; target.lastIndex = 0;
+    while ((m = target.exec(text)) !== null) {
+      if (m[0].length === 0) { target.lastIndex++; continue; }
+      res.push([m.index, m.index + m[0].length]);
+    }
+  } else {
+    var m1 = target.exec(text);
+    if (m1) res.push([m1.index, m1.index + m1[0].length]);
+  }
+  return res;
+}
+// wrap text[start, end) of an element in a new span (works across several text nodes)
+function wrapRange(root, start, end, makeSpan) {
+  var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), node, pos = 0, sN, sO, eN, eO;
+  while ((node = walker.nextNode())) {
+    var len = node.textContent.length;
+    if (sN === undefined && start < pos + len) { sN = node; sO = start - pos; }
+    if (end <= pos + len) { eN = node; eO = end - pos; break; }
+    pos += len;
+  }
+  if (!sN || !eN) return;
+  var range = document.createRange(); range.setStart(sN, sO); range.setEnd(eN, eO);
+  var wrap = makeSpan();
+  wrap.appendChild(range.extractContents()); range.insertNode(wrap);
+}
+
+// data-out-hl="a|b": the k-th target (first match in the slide's outputs) becomes a fragment with the same index
+// as the k-th list fragment, so each value is outlined while its explanation is the current fragment.
+function hlOutput(sec) {
+  var items = sec.querySelectorAll('li.fragment');
+  sec.dataset.outHl.split('|').forEach(function (t, k) {
+    if (!t) return;
+    var idx = String(k + 1), target = outMatcher(t), done = false;
+    if (items[k]) items[k].setAttribute('data-fragment-index', idx);
+    sec.querySelectorAll('.cell-output pre code').forEach(function (code) {
+      if (done) return;
+      var hit = outMatches(code.textContent, target)[0];
+      if (!hit) return;
+      wrapRange(code, hit[0], hit[1], function () {
+        var w = document.createElement('span');
+        w.className = 'out-hl fragment'; w.setAttribute('data-fragment-index', idx); return w;
+      });
+      done = true;
+    });
+  });
+}
+
+// data-code-hl="a;;b": the k-th target (all matches, on every SOURCE code line of the slide) becomes a fragment
+// with the same index as the k-th list fragment: the piece of code is outlined while its explanation is current.
+function hlCode(sec) {
+  var items = sec.querySelectorAll('li.fragment');
+  sec.dataset.codeHl.split(';;').forEach(function (t, k) {
+    if (!t) return;
+    var idx = String(k + 1), target = outMatcher(t);
+    if (items[k]) items[k].setAttribute('data-fragment-index', idx);
+    sec.querySelectorAll('pre code > span').forEach(function (line) {
+      if (line.closest('.cell-output')) return;
+      outMatches(line.textContent, target).reverse().forEach(function (hit) {   // right to left
+        wrapRange(line, hit[0], hit[1], function () {
+          var w = document.createElement('span');
+          w.className = 'out-hl fragment'; w.setAttribute('data-fragment-index', idx); return w;
+        });
+      });
+    });
+  });
+}
+
+// data-out-mark="a;;b": static outline (always visible) on every match in every output of the slide
+function markOutput(sec) {
+  sec.dataset.outMark.split(';;').forEach(function (t) {
+    if (!t) return;
+    var target = outMatcher(t);
+    sec.querySelectorAll('.cell-output pre code').forEach(function (code) {
+      outMatches(code.textContent, target).reverse().forEach(function (hit) {   // right to left
+        wrapRange(code, hit[0], hit[1], function () {
+          var w = document.createElement('span'); w.className = 'out-mark'; return w;
+        });
+      });
+    });
+  });
+}
+
+document.querySelectorAll('.reveal .slides section').forEach(function (sec) {
+  if (sec.dataset.outHl) hlOutput(sec);
+  if (sec.dataset.codeHl) hlCode(sec);
+  if (sec.dataset.outMark) markOutput(sec);
+  // data-obj="a|b": colour each object name in the code (classes obj-1, obj-2, ...) where it is created and used
+  if (sec.dataset.obj) sec.dataset.obj.split('|').forEach(function (t, k) { if (t) hlText(sec, t, 'obj-' + (k + 1)); });
+  if (sec.dataset.hl) sec.dataset.hl.split('|').forEach(function (t) { if (t) hlText(sec, t); });
+  // formula roles: data-f-vd / data-f-vi / data-f-id (dataset keys fVd / fVi / fId)
+  [['fVd', 'f-vd'], ['fVi', 'f-vi'], ['fId', 'f-id']].forEach(function (r) {
+    if (sec.dataset[r[0]]) sec.dataset[r[0]].split('|').forEach(function (t) { if (t) hlText(sec, t, r[1], true); });
+  });
+  // opt-in for titles that do not start with the verb: ## Title {data-verbs="group_by summarise"}
+  if (sec.dataset.verbs) {
+    var names = sec.dataset.verbs.split(/\s+/);
+    sec.querySelectorAll('pre code span').forEach(function (sp) {
+      if (sp.children.length === 0 && names.indexOf(sp.textContent) !== -1) sp.classList.add('verb-hl');
+    });
+    return;
+  }
+  var h = sec.querySelector(':scope > h2');
+  if (!h) return;
+  var c = h.querySelector('code');
+  // only slides whose title STARTS with the function name (not 'Explorar: `head()`', 'Solución — `x()`')
+  var first = h.firstChild;
+  while (first && first.nodeType === 3 && !first.textContent.trim()) first = first.nextSibling;
+  if (!c || first !== c) return;
+  // `verb()` or `pkg::verb()`: the highlighted name is the verb itself
+  var m = c.textContent.trim().match(/^(?:[A-Za-z_.][A-Za-z0-9_.]*::)?([A-Za-z_.][A-Za-z0-9_.]*)\(\)$/);
+  if (!m) return;
+  sec.querySelectorAll('pre code span').forEach(function (sp) {
+    if (sp.children.length === 0 && sp.textContent === m[1]) sp.classList.add('verb-hl');
+  });
+});
+</script>

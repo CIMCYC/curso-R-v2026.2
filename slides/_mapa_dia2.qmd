@@ -1,0 +1,9 @@
+<!-- Mapa del día 2: una fila por bloque horario, un tile por sección; <div class="ej"> marca dónde se hace cada ejercicio. Se incluye en cada deck del día
+     con  {{< include _mapa_dia2.qmd >}}  bajo un título con la clase .mapa-dia y .current-bN
+     (N = bloque actual), que resalta ese bloque y atenúa los demás.
+     Bloques (reparto provisional del PLAN): B1 = Day2_bloque1, B2 = Day2_bloque2, B3 = Day2_bloque3. -->
+::: {.mapa}
+<div class="mapa-row b1"><div class="mapa-label">Bloque 1<br><span>9:00 – 10:30</span></div><div class="tile"><span>¿Qué es el tidyverse?</span></div><div class="tile"><span>Datos tidy</span></div><div class="tile"><span>El pipe <code>|&gt;</code></span></div><div class="ej"><span>Ej. 1–2</span></div><div class="tile"><span>Importar datos</span></div><div class="ej"><span>Ej. 3</span></div><div class="tile"><span>Los verbos de <code>dplyr</code></span></div><div class="ej"><span>Ej. 4–5</span></div></div>
+<div class="mapa-row b2"><div class="mapa-label">Bloque 2<br><span>11:00 – 12:30</span></div><div class="tile"><span>Ordenar filas</span></div><div class="ej"><span>Ej. 6</span></div><div class="tile"><span>Crear y transformar variables</span></div><div class="tile"><span>Condicionales</span></div><div class="ej"><span>Ej. 7–8</span></div><div class="tile"><span>Combinar tablas</span></div><div class="tile"><span>Joins</span></div><div class="ej"><span>Ej. 9</span></div></div>
+<div class="mapa-row b3"><div class="mapa-label">Bloque 3<br><span>13:00 – 14:00 · 60'</span></div><div class="tile"><span>Agregar datos: <code>group_by()</code> + <code>summarise()</code></span></div><div class="ej"><span>Ej. 10</span></div><div class="tile"><span>Pipelines completos</span></div><div class="tile"><span>Guardar datos procesados</span></div><div class="tile"><span>Pipeline de preprocesado</span></div><div class="ej"><span>Ej. 11</span></div></div>
+:::

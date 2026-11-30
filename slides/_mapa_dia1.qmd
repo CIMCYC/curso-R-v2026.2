@@ -1,0 +1,8 @@
+<!-- Mapa del día 1: una fila por bloque horario, un tile por sección; <div class="ej"> marca dónde se hace cada ejercicio. Se incluye en cada deck del día
+     con  {{< include _mapa_dia1.qmd >}}  bajo un título con la clase .mapa-dia y .current-bN
+     (N = bloque actual), que resalta ese bloque y atenúa los demás. -->
+::: {.mapa}
+<div class="mapa-row b1"><div class="mapa-label">Bloque 1<br><span>9:00 – 10:30</span></div><div class="tile"><span>Bienvenida</span></div><div class="tile"><span>Programar en la era de la IA</span></div><div class="tile"><span>¿Qué es R?</span></div><div class="tile"><span>RStudio</span></div><div class="tile"><span>Instalar y configurar</span></div><div class="ej"><span>Ej. 1–4</span></div></div>
+<div class="mapa-row b2"><div class="mapa-label">Bloque 2<br><span>11:00 – 12:30</span></div><div class="tile"><span>R como calculadora</span></div><div class="tile"><span>Variables</span></div><div class="ej"><span>Ej. 5</span></div><div class="tile"><span>Tipos de datos</span></div><div class="ej"><span>Ej. 6</span></div><div class="tile"><span>Vectores</span></div><div class="tile"><span>El problema de <code>NA</code></span></div><div class="ej"><span>Ej. 7</span></div><div class="tile"><span>Indexación</span></div><div class="ej"><span>Ej. 8</span></div></div>
+<div class="mapa-row b3"><div class="mapa-label">Bloque 3<br><span>13:00 – 14:00 · 60'</span></div><div class="tile"><span>Data frames</span></div><div class="ej"><span>Ej. 9–10</span></div><div class="tile"><span>Paquetes</span></div><div class="tile"><span>Importar datos</span></div><div class="tile"><span>Exploración inicial</span></div><div class="ej"><span>Ej. 11</span></div></div>
+:::

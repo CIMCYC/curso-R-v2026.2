@@ -1,0 +1,645 @@
+---
+title: "Introducción a la programación y análisis de datos en R"
+subtitle: "Día 1 · Bloque 1 — Bienvenida, R y RStudio, primer script"
+author:
+  - name: "Filip Andras"
+    affiliations:
+      - name: "CIMCYC — Universidad de Granada"
+date: "2026-10-09"
+date-format: "D MMMM YYYY"
+lang: es
+format:
+  revealjs:
+    theme: [simple, custom.scss]
+    slide-number: "c/t"
+    width: 1600
+    height: 900
+    margin: 0.1
+    center: false
+    controls: true
+    transition: none
+    background-transition: none
+    code-overflow: wrap
+    code-fold: false
+    highlight-style: a11y-light
+    scrollable: true
+    footer: "Día 1 · Bloque 1 · Filip Andras · CIMCYC, Universidad de Granada"
+    chalkboard: false
+    embed-resources: true
+    include-after-body: [title_logos.html, row_fragments.html, breadcrumb.html]
+execute:
+  echo: true
+  eval: true
+  warning: false
+  message: false
+  cache: refresh
+# Student version of the deck: the solution slides of the exercises are removed.
+---
+
+
+## Antes de empezar: descarga el material del curso {.exercise-slide}
+
+::: {.incremental .steps}
+1.  Entra en [github.com/CIMCYC/curso-R-v2026.2](https://github.com/CIMCYC/curso-R-v2026.2)
+2.  Botón verde `Code` → `Download ZIP`
+3.  Descomprime la carpeta en un sitio que encuentres luego (p. ej. `Documentos/curso_R`)
+4.  Abre RStudio con doble clic en `exercises/exercises.Rproj`: es el **proyecto** del curso. **Ábrelo siempre así**, no el script suelto
+5.  Ahí están las diapositivas, los ejercicios y los datos de todo el curso. Lo iremos actualizando: te avisaré cuando haya que volver a descargarlo
+:::
+
+# Bienvenida {.section-slide background-color="#43464B"}
+
+## ¿Quién soy?
+
+**[Filip Andras](https://cimcyc.ugr.es/informacion/organizacion/filip-andras)**
+
+::: {.incremental}
+-   Programador y analista de datos ([CIMCYC](https://cimcyc.ugr.es/))
+-   Psicólogo, Neurocientífico, Investigador
+-   Experiencia en R aplicado a diferentes ramas en psicología
+:::
+
+## Mentimeter ¿Quiénes somos?
+
+::::: columns
+::: {.column width="50%"}
+Escanea el código QR o entra en:
+
+[form.menti.com/s/alfrgndx6rp1](https://form.menti.com/s/alfrgndx6rp1)
+
+Vamos a conocernos: ¿en qué punto de la carrera investigadora estás?, experiencia previa con R y expectativas.
+:::
+
+::: {.column width="50%"}
+![](img/menti_qr_bienvenida.png){fig-align="center" width="70%"}
+:::
+:::::
+
+
+## "Aprender a dibujar"
+
+:::::: columns
+::: {.column width="70%"}
+![](img/quino-mafalda.jpg){width="100%"}
+:::
+
+:::: {.column width="30%"}
+::: fragment
+> “...yo pensaba lo importante es la idea, el dibujo no importa, entonces no me preocupé por aprender a dibujar mejor. Hasta un día en que se me ocurrió una idea con un estadio de fútbol lleno de gente y no lo supe dibujar”
+>
+> *Joaquín Lavado "Quino"* ([Fuente](https://www.youtube.com/watch?v=quEfn3kDxWQ))
+:::
+::::
+::::::
+
+## Muchos mitos que limitan nuestro aprendizaje
+
+:::::: columns
+:::: {.column width="50%"}
+**Mitos comunes**
+
+-   "Necesito ser bueno/a en matemáticas"
+-   "La programación es solo para informáticos/as"
+-   "Es demasiado complicado para mí"
+-   "Los números y los ordenadores no van conmigo"
+::::
+
+::: {.column width="50%"}
+![](img/el_grito_munch.jpg){fig-align="center" width="58%" fig-cap="El grito, Edvard Munch (1893)"}
+:::
+::::::
+
+## Recalibrar algunas creencias que potencian nuestro aprendizaje
+
+:::::: columns
+:::: {.column width="50%"}
+**La realidad**
+
+::: incremental
+-   Solo necesitas tiempo y esfuerzo (tener **paciencia**)
+-   Es una forma de pensar (mucha **lógica**; _"resolver problemas"_)
+-   Cuenta con una gran **comunidad** de apoyo (miles de investigadorxs)
+-   Si puedes usar otro software (e.g., Excel, SPSS), puedes aprender R
+:::
+::::
+
+::: {.column width="50%"}
+![](img/wanderer_sea_fog.jpeg){fig-align="center" width="62%" fig-cap="Wanderer above the Sea of Fog, Caspar David Friedrich (1818)"}
+:::
+::::::
+
+## Metodología de trabajo
+
+Cada bloque sigue un ciclo de tres fases:
+
+:::::: columns
+::::: {.column style="width: 48%;"}
+:::: fragment
+```{=html}
+<svg class="ciclo" style="width: 100%; max-height: 600px;" viewBox="0 0 640 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ciclo de tres fases: Explicar, Demostrar, Practicar">
+<defs><marker id="ciclo-flecha" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6c757d"/></marker></defs>
+<path d="M390.0,109.1 A180,180 0 0 1 480.0,265.0" fill="none" stroke="#6c757d" stroke-width="4" marker-end="url(#ciclo-flecha)"/>
+<path d="M390.0,420.9 A180,180 0 0 1 210.0,420.9" fill="none" stroke="#6c757d" stroke-width="4" marker-end="url(#ciclo-flecha)"/>
+<path d="M120.0,265.0 A180,180 0 0 1 210.0,109.1" fill="none" stroke="#6c757d" stroke-width="4" marker-end="url(#ciclo-flecha)"/>
+<circle cx="300.0" cy="85.0" r="74" fill="#2E86AB"/>
+<text x="300.0" y="94.0" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">Explicar</text>
+<text x="392.0" y="77.0" text-anchor="start" font-size="19" fill="#212529">Presentamos la idea,</text>
+<text x="392.0" y="101.0" text-anchor="start" font-size="19" fill="#212529">concepto, función, etc.</text>
+<circle cx="455.9" cy="355.0" r="74" fill="#F18F01"/>
+<text x="455.9" y="364.0" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">Demostrar</text>
+<text x="455.9" y="461.0" text-anchor="middle" font-size="19" fill="#212529">Escribimos y ejecutamos</text>
+<text x="455.9" y="485.0" text-anchor="middle" font-size="19" fill="#212529">el código en vivo</text>
+<circle cx="144.1" cy="355.0" r="74" fill="#6A994E"/>
+<text x="144.1" y="364.0" text-anchor="middle" font-size="27" font-weight="700" fill="#fff">Practicar</text>
+<text x="144.1" y="461.0" text-anchor="middle" font-size="19" fill="#212529">Practicamos por nuestra</text>
+<text x="144.1" y="485.0" text-anchor="middle" font-size="19" fill="#212529">cuenta (con tiempo)</text>
+</svg>
+```
+::::
+:::::
+
+::::: {.column style="width: 50%; padding-left: 2%;"}
+:::: fragment
+::: callout-tip
+## Idea clave
+
+No memorizar funciones --- aprender a **pensar en R**, saber buscar ayuda y resolver problemas
+:::
+::::
+
+:::: fragment
+::: callout-tip
+## Recordar
+
+Si algo no funciona: **no pasa nada**. Los errores son parte del aprendizaje.
+:::
+::::
+
+:::: fragment
+::: callout-warning
+## Fundamental
+
+Pedir ayuda, preguntar y compartir dudas.
+:::
+::::
+:::::
+::::::
+
+## Planificación del curso
+
+::: {.incremental style="font-size: 1.3em;"}
+-   Curso **práctico** de 4 sesiones (viernes, 9:00 -- 14:00)
+-   **Iniciación**: No se necesita experiencia previa y se abordarán temas básicos
+-   Al finalizar: **Puedan** importar, transformar, analizar y visualizar datos en R
+:::
+
+::: fragment
+| Día 1 · 9 oct | Día 2 · 16 oct | Día 3 · 23 oct | Día 4 · 30 oct |
+|---------------|---------------|---------------|---------------|
+| Intro a R y RStudio | Tidyverse: `select()` y `filter()` | Reestructurar datos: `pivot_*()` | Visualización de datos con `ggplot2` |
+| R como calculadora, vectores y `NA` | Transformar datos: `mutate()`, `arrange()`, unir tablas | ANOVA de una vía | Reportes reproducibles con Quarto |
+| Data frames e importar datos | Resumir por grupos: `group_by()` + `summarise()` | ANOVA de medidas repetidas y mixto | Integración: informe del ensayo |
+:::
+
+## Mapa del día 1 {.mapa-dia .current-b1}
+
+{{< include _mapa_dia1.qmd >}}
+
+# ¿Por qué programar en la era de la IA? {.section-slide .section-slide-img background-color="#43464B"}
+
+![](img/nyt-fin-programacion.png){.nostretch fig-align="center" width="50%" style="opacity: 0.8;"}
+
+::: fragment
+```{=html}
+<div style="text-align: center; margin-top: 0.4em;">
+<p style="color: #fff; font-size: 1.1em; font-weight: 700; margin: 0 0 0.4em 0;">¿Qué IA estás usando?</p>
+<div style="display: flex; justify-content: center; gap: 70px;">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px;"><svg fill="#FFFFFF" style="height: 64px; width: 64px;" aria-label="ChatGPT" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg><span style="color: #fff; font-size: 0.7em;">ChatGPT</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px;"><svg fill="#8E75B2" style="height: 64px; width: 64px;" aria-label="Gemini" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></svg><span style="color: #fff; font-size: 0.7em;">Gemini</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px;"><svg fill="#D97757" style="height: 64px; width: 64px;" aria-label="Claude" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg><span style="color: #fff; font-size: 0.7em;">Claude</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px;"><svg fill="#1FB8CD" style="height: 64px; width: 64px;" aria-label="Perplexity" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.3977 7.0896h-2.3106V.0676l-7.5094 6.3542V.1577h-1.1554v6.1966L4.4904 0v7.0896H1.6023v10.3976h2.8882V24l6.932-6.3591v6.2005h1.1554v-6.0469l6.9318 6.1807v-6.4879h2.8882V7.0896zm-3.4657-4.531v4.531h-5.355l5.355-4.531zm-13.2862.0676 4.8691 4.4634H5.6458V2.6262zM2.7576 16.332V8.245h7.8476l-6.1149 6.1147v1.9723H2.7576zm2.8882 5.0404v-3.8852h.0001v-2.6488l5.7763-5.7764v7.0111l-5.7764 5.2993zm12.7086.0248-5.7766-5.1509V9.0618l5.7766 5.7766v6.5588zm2.8882-5.0652h-1.733v-1.9723L13.3948 8.245h7.8478v8.087z"/></svg><span style="color: #fff; font-size: 0.7em;">Perplexity</span></div>
+</div>
+</div>
+```
+:::
+
+## Cierto
+
+:::: columns
+::: {.column width="45%"}
+![](img/meme_this_is_the_best.gif){.nostretch width="100%"}
+:::
+
+::: {.column width="55%"}
+::: incremental
+-   La IA genera código correcto con frecuencia
+-   Puede ahorrar tiempo en tareas rutinarias
+-   Es una herramienta muy útil
+:::
+:::
+::::
+
+## El problema
+
+:::: columns
+::: {.column width="58%"}
+::: incremental
+-   ¿Sabes si el resultado es correcto?
+-   ¿Puedes detectar un error sutil en el análisis?
+-   ¿Puedes adaptar el código a tus datos?
+:::
+:::
+
+::: {.column width="42%"}
+![](img/meme_codingR.png){.nostretch fig-align="center" height="290px"}
+:::
+::::
+
+:::: {.columns .fragment}
+::: {.column width="58%"}
+::: callout-warning
+## La IA no sabe lo que tus datos significan — tú sí
+
+Usar IA sin entender R es como usar una calculadora sin saber matemáticas: obtienes un número, pero no sabes si tiene sentido.
+:::
+:::
+
+::: {.column width="42%"}
+![](img/gif_matrix_blackbox2.gif){.nostretch fig-align="center" height="220px"}
+:::
+::::
+
+## ¿Por qué aprender R si la IA puede escribir el código por mí? {.titulo-largo}
+
+```{=html}
+<div class="preg-flow">
+<div class="preg-row fragment"><div class="preg-q">Describir tareas con lenguaje natural</div><div class="preg-arrow">&#8594;</div><div class="tile b1"><span>conocer los conceptos</span></div></div>
+<div class="preg-row fragment"><div class="preg-q">Dar órdenes a la IA, escribir prompts e instrucciones</div><div class="preg-arrow">&#8594;</div><div class="tile b1"><span>saber describir tareas</span></div></div>
+<div class="preg-row fragment"><div class="preg-q">Corregir y adaptar código</div><div class="preg-arrow">&#8594;</div><div class="tile b1"><span>entender el código</span></div></div>
+<div class="preg-row fragment"><div class="preg-q"><em>Supervisar y evaluar el resultado</em></div><div class="preg-arrow">&#8594;</div><div class="tile b1"><span>tomar decisiones</span></div></div>
+</div>
+```
+
+[The New York Times (2026)](https://www.nytimes.com/es/2026/03/21/espanol/ciencia-y-tecnologia/ia-programacion-trabajo-claude-chatgpt.html)
+
+## Programar + IA = aumentar la capacidad del/a investigador/a {.titulo-largo}
+
+```{=html}
+<div class="ed-grid">
+<div class="ed-item no fragment"><div class="ed-kicker"><span class="ed-ic"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>Sin conocimientos de R</div><div class="ed-stmt">No puedes verificar los resultados</div><div class="ed-body">(dependes totalmente de la IA). <span class="ed-hl">Nota: La IA también se equivoca</span></div></div>
+<div class="ed-item si fragment"><div class="ed-kicker"><span class="ed-ic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg></span>Con conocimientos de R</div><div class="ed-stmt">La IA multiplica tu velocidad, tú verificas la calidad</div><div class="ed-body"></div></div>
+<div class="ed-item rep fragment"><div class="ed-kicker"><span class="ed-ic"><svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>Reproducibilidad</div><div class="ed-stmt">Los revisores/as y coautores/as necesitan entender tu código.</div><div class="ed-body">La IA puede producir códigos muy complejos (sin necesidad)</div></div>
+<div class="ed-item conf fragment"><div class="ed-kicker"><span class="ed-ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></span>Confianza</div><div class="ed-stmt">En ciencia, el análisis debe ser auditable y transparente</div><div class="ed-body"></div></div>
+<div class="ed-item curso full fragment"><div class="ed-kicker"><span class="ed-ic"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg></span>Cómo usaremos IA en este curso</div><div class="ed-stmt">Aprenderemos a programar primero.</div><div class="ed-body">Una vez que entiendas la lógica, la IA se convierte en un copiloto — no en el piloto. <a href="https://www.ibm.com/think/topics/human-ai-collaboration">Human-AI collaboration (IBM)</a></div></div>
+</div>
+```
+
+## Luces y sombras de la IA: 80.508 entrevistas {.titulo-largo}
+
+```{=html}
+<div class="luces-sombras">
+<div class="ls-row"><div class="ls-side luz"><div class="ls-head"><b>APRENDIZAJE</b><span>33% lo mencionan como beneficio</span></div><div class="ls-barwrap"><span class="fuera">3%</span><div class="ls-bar"><span class="seg exp" style="width: calc(3 * var(--u));"></span><span class="seg seen" style="width: calc(30 * var(--u));">30%</span></div></div></div><div class="ls-side sombra"><div class="ls-head"><b>ATROFIA COGNITIVA</b><span>17% lo mencionan como perjuicio</span></div><div class="ls-barwrap"><div class="ls-bar"><span class="seg seen" style="width: calc(8 * var(--u));">8%</span><span class="seg exp" style="width: calc(9 * var(--u));">9%</span></div></div></div></div>
+<div class="ls-row fragment"><div class="ls-side luz"><div class="ls-head"><b>MEJOR TOMA DE DECISIONES</b><span>22% lo mencionan como beneficio</span></div><div class="ls-barwrap"><span class="fuera">3%</span><div class="ls-bar"><span class="seg exp" style="width: calc(3 * var(--u));"></span><span class="seg seen" style="width: calc(19 * var(--u));">19%</span></div></div></div><div class="ls-side sombra"><div class="ls-head"><b>FALTA DE FIABILIDAD</b><span>37% lo mencionan como perjuicio</span></div><div class="ls-barwrap"><div class="ls-bar"><span class="seg seen" style="width: calc(29 * var(--u));">29%</span><span class="seg exp" style="width: calc(8 * var(--u));">8%</span></div></div></div></div>
+<div class="ls-row fragment"><div class="ls-side luz"><div class="ls-head"><b>AHORRO DE TIEMPO</b><span>50% lo mencionan como beneficio</span></div><div class="ls-barwrap"><div class="ls-bar"><span class="seg exp" style="width: calc(13 * var(--u));">13%</span><span class="seg seen" style="width: calc(37 * var(--u));">37%</span></div></div></div><div class="ls-side sombra"><div class="ls-head"><b>PRODUCTIVIDAD ILUSORIA</b><span>18% lo mencionan como perjuicio</span></div><div class="ls-barwrap"><div class="ls-bar"><span class="seg seen" style="width: calc(17 * var(--u));">17%</span><span class="seg exp" style="width: calc(1 * var(--u));"></span></div><span class="fuera">1%</span></div></div></div>
+<div class="ls-legend"><span class="sw seen-l"></span><span class="sw seen-s"></span> lo han vivido&nbsp;&nbsp;&nbsp;<span class="sw exp-l"></span><span class="sw exp-s"></span> lo esperan</div>
+</div>
+```
+
+[Anthropic (2026). *What 81,000 people want from AI*](https://www.anthropic.com/features/81k-interviews): entrevistas a usuarios/as de Claude.ai en 159 países (diciembre de 2025)
+
+# ¿Qué es R? {.section-slide background-color="#43464B"}
+
+## ¿Qué es R?
+
+::::: columns
+::: {.column width="70%"}
+::: {.incremental}
+-   R es un conjunto integrado de herramientas de software para la **manipulación** de datos, el **cálculo** y la **representación gráfica** [(Venables & Smith, 2026. R Core Team)](https://cran.r-project.org/doc/manuals/R-intro.pdf)
+-   Creado en los años 90 por Ross Ihaka y Robert Gentleman en la Universidad de Auckland, Nueva Zelanda.
+-   Ampliamente usado en investigación científica
+-   **Gratuito** y de código abierto
+:::
+:::
+
+::: {.column width="30%"}
+![](img/Rlogo.png){width="80%"}
+:::
+:::::
+
+## SPSS / JASP / JAMOVI
+
+::: incremental
+-   Interfaz de menús y clics (muy fácil de ejecutar)
+-   Resultados difíciles de **reproducir**
+-   Licencia de pago (SPSS)
+:::
+
+![](img/jamovi_menu_ttests.png){.framed .nostretch height="400px"}
+
+## SPSS vs. R — en la práctica
+
+::::: columns
+::: {.column width="50%"}
+**Output de SPSS**
+
+![](img/spss_combined.png){.framed .nostretch height="430px"}
+:::
+
+::: {.column width="50%"}
+**Informe en R (usando Quarto)**
+
+![](img/quarto_report.png){.framed .nostretch height="430px"}
+:::
+:::::
+
+. . .
+
+::: callout-tip
+## Revisores/as piden cada vez más un código reproducible
+
+El output de SPSS es difícil de leer y reproducir. El informe en R+Quarto combina código, resultados y narrativa en un solo documento reproducible.
+:::
+
+## ¿Por qué R?
+
+:::::: columns
+::::: {.column style="width: 56%;"}
+```{=html}
+<div class="porque-r">
+<div class="pr-card c1 fragment"><div class="pr-head"><div class="pr-ic"><svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></div><div class="pr-t">Reproducibilidad</div></div><div class="pr-d">tu análisis es un <strong>script</strong>, no una serie de clics; puedes repetirlo con un clic</div></div>
+<div class="pr-card c2 fragment"><div class="pr-head"><div class="pr-ic"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div><div class="pr-t">Transparencia</div></div><div class="pr-d">software abierto y público</div></div>
+<div class="pr-card c3 fragment"><div class="pr-head"><div class="pr-ic"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg></div><div class="pr-t">Open science</div></div><div class="pr-d">los scripts de análisis son imprescindibles para las buenas prácticas de ciencia abierta</div></div>
+<div class="pr-card c4 fragment"><div class="pr-head"><div class="pr-ic"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></div><div class="pr-t">Flexibilidad</div></div><div class="pr-d">cualquier análisis, cualquier gráfico</div></div>
+<div class="pr-card c1 fragment"><div class="pr-head"><div class="pr-ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M1 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/><path d="M16 3.1a4 4 0 0 1 0 7.8M23 21v-2a4 4 0 0 0-3-3.9"/></svg></div><div class="pr-t">Comunidad</div></div><div class="pr-d">miles de tutoriales, foros, paquetes, etc.</div></div>
+<div class="pr-card c2 fragment"><div class="pr-head"><div class="pr-ic"><svg viewBox="0 0 24 24"><text x="12" y="17" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" stroke="none">0 €</text></svg></div><div class="pr-t">Gratis</div></div><div class="pr-d">sin licencias, sin límites</div></div>
+<div class="pr-card c3 fragment"><div class="pr-head"><div class="pr-ic"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div><div class="pr-t">Empleabilidad</div></div><div class="pr-d">habilidad muy demandada en investigación e industria</div></div>
+</div>
+```
+:::::
+
+::::: {.column .fragment style="width: 42%; padding-left: 2%;"}
+```{=html}
+<img src="img/learning_curves_stats.jpg" style="display: block; height: 540px; margin: 0 auto 10px auto;">
+```
+
+::: callout-note
+Más trabajo al principio, pero mucha más **flexibilidad** y **reproducibilidad**.
+:::
+:::::
+::::::
+
+# RStudio {.section-slide background-color="#43464B"}
+
+## R y RStudio: ¿cuál es la diferencia?
+
+::::: columns
+::: {.column width="50%"}
+**R — solo el motor**
+
+![](img/r_terminal_2026.png){.framed width="85%"}
+:::
+
+::: {.column width="50%"}
+**RStudio — motor + carrocería**
+
+![](img/r_rstudio_2026.png){.framed width="100%"}
+:::
+:::::
+
+. . .
+
+Necesitamos **ambos** instalados. RStudio es una interfaz para usar R — R sin RStudio funciona, RStudio sin R no.
+
+## Los cuatro paneles de RStudio
+
+![](img/r_rstudio_2026.png){.framed fig-align="center" width="75%"}
+
+## La Consola
+
+![](img/zoom_console.png){fig-align="center" width="78%"}
+
+::: incremental
+-   Para ejecutar los comandos y mostrar los resultados
+-   Se pueden ejecutar comandos como líneas individuales o bloques de código (PERO **no se guarda**)
+- Pulsando la flecha hacia arriba en la consola se acceden a las últimas líneas de código ejecutadas
+- El prompt `>` indica que R está listo para recibir un comando.
+:::
+
+::: callout-caution
+## ¡Atención al `+`!
+
+Si ves un `+` en lugar de `>`, R espera que termines un comando incompleto (p. ej., falta un paréntesis). Pulsa **Escape** para cancelar.
+:::
+
+## El Editor (Source)
+
+![](img/zoom_editor.png){fig-align="center" width="80%"}
+
+::: incremental
+-   Editor de texto simple para escribir código
+-   Permite guardar el código en archivos `.R`
+-   Puedes usar varias pestañas o scripts a la vez
+-   [Para ejecutar una línea: `Ctrl + Enter` (Windows) / `Cmd + Enter` (Mac)]{.mark-soft}
+:::
+
+::: callout-tip
+## Consejo
+
+Usa **siempre** scripts (.R) en lugar de escribir en la consola. Así puedes reproducir tu trabajo
+:::
+
+## Environment, History, Plots, Connections
+
+![](img/zoom_environment.png){fig-align="center" width="85%"}
+
+::: {.incremental .small}
+-   **Environment**: muestra todas las **variables**, **datos** y funciones que hay en memoria. Puedes inspeccionar los objetos haciendo click en ellos (tienen formatos distintos y a veces son difíciles de entender)
+-   **History**: registro de los últimos comandos ejecutados en la consola (en caso de emergencia, para recuperar una rutina de trabajo)
+-   **Plots**: visor de gráficos; muestra los gráficos recientes realizados en R
+-   **Connections**: conexiones a bases de datos externas (no lo usaremos en el curso)
+:::
+
+## Packages, Help, Tutorial, Viewer
+
+![](img/zoom_environment.png){fig-align="center" width="85%"}
+
+::: {.incremental .small}
+-   **Packages**: los paquetes instalados y cuáles están cargados; permite instalar y activar nuevos paquetes
+-   **Help**: busca la ayuda de cualquier función de R y muestra ejemplos de cómo se utiliza
+-   **Tutorial**: tutoriales interactivos de R dentro de RStudio
+-   **Viewer**: muestra contenido web generado desde R, p. ej. los informes de Quarto que haremos el último día
+:::
+
+## Files
+
+![](img/zoom_files_only.png){fig-align="center" width="70%"}
+
+::: {.incremental}
+-   **Files**: permite navegar por las carpetas y archivos del ordenador
+-   El **directorio de trabajo** (*working directory*) es la carpeta donde R busca y guarda archivos por defecto
+:::
+
+## Buscar ayuda en R
+
+```{r}
+#| eval: false
+help.start()     # Abre la página de ayuda en el navegador
+help(mean)       # Muestra la ayuda de la función 'help'
+?mean            # Atajo para mostrar la ayuda de 'mean'
+help("[[")       # Aporta información de indexación [[
+
+```
+
+
+## Ejercicio 1 — preparación {.exercise-slide}
+
+::::: columns
+::: {.column width="58%"}
+::: {.incremental .steps}
+1.  **Instala R y RStudio** (si no los tenías ya), en este orden
+    a. **R** (el motor): [cran.r-project.org](https://cran.r-project.org/) → *Download R* para tu sistema operativo. Versión actual: **R 4.6.1** (junio 2026)
+    b. **RStudio** (la interfaz): [posit.co/download/rstudio-desktop](https://posit.co/download/rstudio-desktop/) → *RStudio Desktop*. Versión actual: **RStudio 2026.09.0** (septiembre 2026)
+    c. Abre RStudio: en la consola debería aparecer `R version 4.6.1`
+:::
+:::
+
+::: {.column width="42%"}
+![](img/install_posit.png){.framed width="100%"}
+
+::: {.callout-note .small}
+## ¿Cada cuánto actualizar?
+**R**: una versión nueva (4.x) cada primavera y correcciones (4.x.y) durante el año: al menos **una vez al año**. **RStudio**: avisa cuando hay versión nueva (`Help` → `Check for Updates`): **cuando te lo pida**.
+:::
+:::
+:::::
+
+## Ejercicio 2 — RStudio (10') {.exercise-slide .small}
+
+:::: columns
+:::{.column width="50%" .small}
+**Abre RStudio y prueba lo siguiente:**
+
+::: {.incremental .steps}
+1.  Escribe en la **consola** y explora
+    a. `?sum`  — ¿para qué sirve?
+    b. `help.start()` — Explora la página
+2.  Escribe en la **consola** y observa el resultado
+    a. `2 + 2`
+    b. `10 - 3`
+    c. `sqrt(16)` — ¿Qué hace esto?
+    d. `x <- 10`
+    e. `y <- 5` — ¿qué ha pasado en el _Environment_?
+    f. Ejecuta: `x + y` — ¿qué pasa?
+:::
+:::
+
+::: {.column width="50%"}
+::: {.incremental .steps}
+3.  Crea un nuevo script de R
+    a. En el menú superior, haz click en `File` → `New File` → `R Script`
+    b. Escribe el siguiente texto
+
+        ```r
+        # Mi primer script en R
+        a <- 3
+        b <- 7
+        suma <- a + b
+        suma
+        ```
+
+    c. [Ejecuta cada línea con `Ctrl/Cmd + Enter` y observa los resultados en la consola]{.mark}
+    d. Guarda el script con `Ctrl/Cmd + S` y ponle un nombre (e.g., `practica_dia_1.R`) ¿dónde lo has guardado?
+:::
+:::
+::::
+
+## Ejercicio 3 — configurar RStudio (10') {.exercise-slide}
+
+Abre `Tools` → `Global Options` y cambia lo siguiente:
+
+::::: columns
+::: {.column width="55%"}
+::: {.incremental .steps}
+1.  **General → Workspace**: sesión limpia
+    a. *Restore .RData into workspace at startup*: **desmarcado**
+    b. *Save workspace to .RData on exit*: **Never**
+    c. **General → Other**: *Automatically notify me of updates to RStudio*: marcado
+2.  **Comprueba la sesión limpia**
+    a. En la consola escribe `x <- 10`: aparece en *Environment*
+    b. `Session` → `Restart R` (`Ctrl/Cmd + Shift + F10`)
+    c. *Environment* debe quedar vacío: lo que importa está en el script, no en la memoria
+:::
+:::
+
+::: {.column width="45%"}
+![](img/options_general_workspace.png){.framed width="78%"}
+:::
+:::::
+
+## Ejercicio 3 (cont.) — Code {.exercise-slide}
+
+Abre `Tools` → `Global Options` y cambia lo siguiente:
+
+::::: columns
+::: {.column width="55%"}
+::: {.incremental .steps}
+3.  **Code → Editing**
+    a. *Use native pipe operator, |>*: **marcado**
+4.  **Code → Saving**
+    a. *Default text encoding*: **UTF-8** (evita problemas con tildes y ñ)
+5.  **Code → Display**: ayudas visuales
+    a. *Highlight selected line*: marcado
+    b. *Show line numbers*: marcado
+    c. *Rainbow parentheses*: marcado (cada par de paréntesis con un color)
+    d. *Show margin*: marcado (línea a 80 caracteres)
+:::
+:::
+
+::: {.column width="45%"}
+![](img/options_code_editing_pipe.png){.framed width="78%"}
+:::
+:::::
+
+## Ejercicio 3 (cont.) — apariencia y paneles {.exercise-slide}
+
+Abre `Tools` → `Global Options` y cambia lo siguiente:
+
+::::: columns
+::: {.column width="55%"}
+::: {.incremental .steps}
+6.  **Appearance**
+    a. *Zoom* o *Editor font size*: súbelo hasta que leas cómodamente
+    b. *Editor theme*: elige uno claro (p. ej. *Xcode*)
+7.  **Pane Layout**: la distribución que usaremos en el curso
+    a. *Sidebar Visible*: marcado
+    b. En *Sidebar on Left* marca **Files**
+    c. Pulsa `Apply` y `OK`
+:::
+:::
+
+::: {.column width="45%"}
+![](img/options_pane_layout.png){.framed width="78%"}
+:::
+:::::
+
+## Ejercicio 4 — instalar los paquetes del curso {.exercise-slide}
+
+Justo antes de la pausa: la instalación tarda unos minutos y puede seguir mientras tomamos café.
+
+::: {.incremental .steps}
+1.  En **Files**, entra en la carpeta del curso → `exercises/scripts/` y abre `00_instalar_paquetes.R`
+2.  Ejecuta el script entero: botón `Source` o `Ctrl/Cmd + Shift + Enter`
+3.  Instala **solo los paquetes que te falten**; si ya los tenías, no los toca
+4.  **¿Ya tenías los paquetes?** Entonces actualízalos: quita el `#` de la última línea (`update.packages(ask = FALSE)`) y ejecútala. Puede tardar: déjalo trabajando durante la pausa
+5.  Al volver, comprueba en la consola el mensaje final: `"Todo correcto: ..."`. Si dice `ATENCION`, avísame
+:::
+
+::: callout-note
+**Instalar** un paquete se hace **una vez**. **Cargarlo** con `library()` se hace **en cada sesión**. Lo veremos en el bloque 3.
+:::
+
+# Nos vemos a las 10:30 {.section-slide background-color="#43464B"}
+
+::: {style="text-align: center; font-size: 1.3em; color: #fff; margin-top: 1em;"}
+Si tienes dudas, preguntas o algo no funciona, avísame.
+:::

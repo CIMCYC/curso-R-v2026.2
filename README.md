@@ -98,7 +98,9 @@ Los archivos `.html` se abren directamente en el navegador (doble clic) y no nec
 ├── referencias.md                 Referencias y recursos recomendados
 │
 ├── slides/                        Presentaciones
-│   └── DayX_bloqueY_student.html  Versión estudiante (sin soluciones)
+│   ├── DayX_bloqueY_student.html  Versión estudiante (sin soluciones)
+│   ├── DayX_bloqueY_student.qmd   Su código fuente en Quarto
+│   └── custom.scss, img/, ...     Estilo, imágenes y ficheros de apoyo de las presentaciones
 │
 ├── extra/                         Documentos para profundizar (t-test y ANOVA paso a paso)
 │
@@ -155,6 +157,30 @@ Para practicar más **R base**, si te apetece:
 | `referencias.md` | Referencias, recursos y enlaces recomendados |
 | `extra/ttest_by_hand.html` | *El t-test paso a paso: de Student a R* |
 | `extra/anova_by_hand.html` | *ANOVA paso a paso: de Fisher a R* |
+
+---
+
+## Código fuente de los materiales (`.qmd`)
+
+Cada documento `.html` del repositorio tiene al lado el `.qmd` de Quarto del que sale:
+
+| HTML | Fuente |
+|------|--------|
+| `slides/DayX_bloqueY_student.html` | `slides/DayX_bloqueY_student.qmd` |
+| `exercises/scripts/04_day4_bloque2_solutions.html` | `exercises/scripts/04_day4_bloque2_solutions.qmd` |
+| `extra/ttest_by_hand.html`, `extra/anova_by_hand.html` | `extra/ttest_by_hand.qmd`, `extra/anova_by_hand.qmd` |
+| `R_best_practices_ES.html` | `R_best_practices_ES.qmd` |
+
+Para renderizar un documento, abrir el `.qmd` en RStudio y pulsar **Render**, o escribir en la *Terminal*:
+
+```bash
+quarto render slides/Day2_bloque1_student.qmd
+```
+
+Las presentaciones usan los ficheros de la carpeta `slides/`: el estilo (`custom.scss`), cuatro `.html` de apoyo, el mapa de cada día (`_mapa_diaN.qmd`) y las imágenes de `slides/img/`. Los datos se leen de `exercises/data/` a través del enlace `slides/data`.
+
+- **En Windows:** si `slides/data` aparece como un fichero de texto en vez de una carpeta, sustituirlo por una copia de la carpeta `exercises/data`.
+- **`Day1_bloque3_student.qmd`** lee un fichero de SPSS (`encuesta.sav`) que no se distribuye en este repositorio. Las demás presentaciones se renderizan con lo que hay aquí.
 
 ---
 

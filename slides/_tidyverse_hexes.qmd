@@ -1,0 +1,39 @@
+<!--
+  Shared tidyverse hex diagram (generated; edit the coordinates in one place).
+  Used on 'Los paquetes del tidyverse' (all packages) and on the per-block framing slides,
+  where the slide class .tv-focus plus .focus-<package> dims every other hex, arrow and label.
+  Coordinates are image pixels (1887 x 1050) plus a band below the image for the bottom labels.
+-->
+
+```{=html}
+<div class="tv-diagram">
+<img src="img/tidyverse_packages.png" alt="Paquetes del tidyverse">
+<svg viewBox="0 0 1887 1280" preserveAspectRatio="none" aria-hidden="true">
+<polygon class="hex-mask hex-tidyverse" points="210,-6 425,118 425,366 210,490 -5,366 -5,118"/>
+<polygon class="hex-mask hex-readr" points="549,364 702,452 702,630 549,718 396,630 396,452"/>
+<polygon class="hex-mask hex-ggplot2" points="862,364 1015,452 1015,630 862,718 709,630 709,452"/>
+<polygon class="hex-mask hex-forcats" points="1176,364 1329,452 1329,630 1176,718 1023,630 1023,452"/>
+<polygon class="hex-mask hex-tidyr" points="1489,364 1642,452 1642,630 1489,718 1336,630 1336,452"/>
+<polygon class="hex-mask hex-tibble" points="706,640 859,728 859,906 706,994 553,906 553,728"/>
+<polygon class="hex-mask hex-dplyr" points="1019,640 1172,728 1172,906 1019,994 866,906 866,728"/>
+<polygon class="hex-mask hex-stringr" points="1332,640 1485,728 1485,906 1332,994 1179,906 1179,728"/>
+<polygon class="hex-mask hex-purrr" points="1646,640 1799,728 1799,906 1646,994 1493,906 1493,728"/>
+<g class="tv-arrow tv-arrow-readr"><line x1="549" y1="362" x2="549" y2="330"/><polygon points="535,330 563,330 549,304"/></g>
+<g class="tv-arrow tv-arrow-ggplot2"><line x1="862" y1="362" x2="862" y2="330"/><polygon points="848,330 876,330 862,304"/></g>
+<g class="tv-arrow tv-arrow-forcats"><line x1="1176" y1="362" x2="1176" y2="330"/><polygon points="1162,330 1190,330 1176,304"/></g>
+<g class="tv-arrow tv-arrow-tidyr"><line x1="1489" y1="362" x2="1489" y2="330"/><polygon points="1475,330 1503,330 1489,304"/></g>
+<g class="tv-arrow tv-arrow-tibble"><line x1="706" y1="996" x2="706" y2="1030"/><polygon points="692,1030 720,1030 706,1056"/></g>
+<g class="tv-arrow tv-arrow-dplyr"><line x1="1019" y1="996" x2="1019" y2="1030"/><polygon points="1005,1030 1033,1030 1019,1056"/></g>
+<g class="tv-arrow tv-arrow-stringr"><line x1="1332" y1="996" x2="1332" y2="1030"/><polygon points="1318,1030 1346,1030 1332,1056"/></g>
+<g class="tv-arrow tv-arrow-purrr"><line x1="1646" y1="996" x2="1646" y2="1030"/><polygon points="1632,1030 1660,1030 1646,1056"/></g>
+</svg>
+<div class="tv-lab tv-up tv-lab-readr" style="left: 29.09%; top: 23.44%;"><a href="https://rstudio.github.io/cheatsheets/html/data-import.html"><code>readr</code></a><span>Importar archivos (CSV, TSV, etc.)</span></div>
+<div class="tv-lab tv-up tv-lab-ggplot2" style="left: 45.68%; top: 23.44%;"><a href="https://rstudio.github.io/cheatsheets/html/data-visualization.html"><code>ggplot2</code></a><span>Visualización de datos (gráficos)</span></div>
+<div class="tv-lab tv-up tv-lab-forcats" style="left: 62.32%; top: 23.44%;"><a href="https://rstudio.github.io/cheatsheets/html/factors.html"><code>forcats</code></a><span>Trabajar con factores (variables categóricas)</span></div>
+<div class="tv-lab tv-up tv-lab-tidyr" style="left: 78.91%; top: 23.44%;"><a href="https://rstudio.github.io/cheatsheets/html/tidyr.html"><code>tidyr</code></a><span>Reestructurar datos (pivotar, separar, unir)</span></div>
+<div class="tv-lab tv-down tv-lab-tibble" style="left: 37.41%; top: 82.81%;"><a href="https://tibble.tidyverse.org/"><code>tibble</code></a><span>Data frames mejorados</span></div>
+<div class="tv-lab tv-down tv-lab-dplyr" style="left: 54.00%; top: 82.81%;"><a href="https://rstudio.github.io/cheatsheets/html/data-transformation.html"><code>dplyr</code></a><span>Manipulación de datos (filtrar, seleccionar, transformar)</span></div>
+<div class="tv-lab tv-down tv-lab-stringr" style="left: 70.59%; top: 82.81%;"><a href="https://rstudio.github.io/cheatsheets/html/strings.html"><code>stringr</code></a><span>Manipulación de texto</span></div>
+<div class="tv-lab tv-down tv-lab-purrr" style="left: 87.23%; top: 82.81%;"><a href="https://rstudio.github.io/cheatsheets/html/purrr.html"><code>purrr</code></a><span>Programación funcional (iteración)</span></div>
+</div>
+```

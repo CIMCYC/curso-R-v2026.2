@@ -1,0 +1,825 @@
+---
+title: "Introducción a la programación y análisis de datos en R"
+subtitle: "Día 4 · Bloque 2 — Reportes reproducibles"
+author:
+  - name: "Filip Andras"
+    affiliations:
+      - name: "CIMCYC — Universidad de Granada"
+date: "2026-10-30"
+date-format: "D MMMM YYYY"
+lang: es
+format:
+  revealjs:
+    theme: [simple, custom.scss]
+    slide-number: "c/t"
+    width: 1600
+    height: 900
+    margin: 0.1
+    center: false
+    controls: true
+    transition: none
+    background-transition: none
+    code-overflow: wrap
+    code-fold: false
+    highlight-style: a11y-light
+    scrollable: true
+    footer: "Día 4 · Bloque 2 · Filip Andras · CIMCYC, Universidad de Granada"
+    chalkboard: false
+    embed-resources: true
+    include-after-body: [title_logos.html, row_fragments.html, breadcrumb.html, verb_highlight.html]
+execute:
+  echo: true
+  eval: true
+  warning: false
+  message: false
+# Student version of the deck: the solution slides of the exercises are removed.
+---
+
+
+```{r}
+#| echo: false
+#| eval: true
+library(tidyverse)
+library(here)       # rutas desde la raiz del proyecto
+library(afex)       # aov_car()
+library(emmeans)    # emmeans()
+library(gtsummary)  # tbl_summary()
+options(scipen = 999)
+options(ggplot2.discrete.fill   = palette.colors(palette = "Okabe-Ito")[-1],
+        ggplot2.discrete.colour = palette.colors(palette = "Okabe-Ito")[-1])
+data_trial <- read_csv(here("data", "raw_data", "data_clinical_trial.csv"))
+# formato largo (dia 3): una fila por paciente y momento
+datos_largo <- data_trial |>
+  pivot_longer(cols = c(anxiety_pre, anxiety_post), names_to = "momento",
+               values_to = "anxiety", names_prefix = "anxiety_") |>
+  mutate(momento = factor(momento, levels = c("pre", "post")))
+# el grafico del bloque 1, para reutilizarlo aqui
+grafico_ansiedad <- ggplot(data = data_trial,
+                           mapping = aes(x = group, y = anxiety_post, fill = group)) +
+  geom_boxplot(alpha = 0.7, outliers = FALSE) +
+  geom_jitter(width = 0.15, alpha = 0.4) +
+  labs(x = "Grupo de tratamiento", y = "Ansiedad despues (BAI)", fill = "Grupo") +
+  theme_classic()
+# y el de pre/post por grupo (Paso 6 del bloque 1)
+grafico_pre_post <- ggplot(data = datos_largo,
+                           mapping = aes(x = group, y = anxiety, fill = group)) +
+  geom_boxplot(alpha = 0.7, outliers = FALSE) +
+  geom_jitter(width = 0.15, alpha = 0.4) +
+  facet_wrap(~ momento) +
+  labs(x = "Grupo de tratamiento", y = "Ansiedad (BAI)") +
+  theme_classic() +
+  theme(legend.position = "none")
+ggsave(filename = "img/ansiedad_post_por_grupo.png", plot = grafico_ansiedad,
+       width = 7, height = 4, dpi = 150)
+```
+
+## Mapa del día 4 {.mapa-dia .current-b2}
+
+{{< include _mapa_dia4.qmd >}}
+
+# Quarto: reportes reproducibles {.section-slide background-color="#43464B"}
+
+
+## Flujo de trabajo
+
+![](img/r4ds_communicate.png)
+
+## La escritura de informes: procesadores de texto
+
+::::: columns
+::: column
+![](img/pressbooks_image11.png)
+:::
+
+::: column
+![](img/excel-spreadsheet.jpg)
+:::
+:::::
+
+## La escritura de informes: Procesadores vs. Quarto
+
+::::::: columns
+:::: {.column width="50%"}
+**Procesadores de texto**
+
+::: incremental
+-   Ejecutas análisis en R
+
+-   Copias números a Word/Excel
+
+-   Copias y pegas los gráficos
+
+-   Formato manual (e.g., negrita, tamaño)
+
+-   Encuentras un error
+
+-   ::: {style="color: red"}
+    ¡Empiezas de cero!
+    :::
+:::
+::::
+
+:::: {.column width="50%"}
+**Quarto**
+
+::: incremental
+-   Escribes texto + código juntos
+
+-   Un clic para renderizar (compilar el texto/codigo/resultados)
+
+-   Números, tablas y gráficos se actualizan automáticamente
+
+-   Facilita la colaboración
+
+-   ::: {style="color: red"}
+    Transparente y Reproducible
+    :::
+:::
+::::
+:::::::
+
+::: fragment
+
+::: callout-tip
+Este curso entero está escrito en Quarto. Cada slide es un documento `.qmd`.
+:::
+
+:::
+
+## Quarto potencia la comunicación efectiva
+
+::::: columns
+::: {.column width="35%"}
+-   [Quarto Gallery](https://quarto.org/docs/gallery/#presentations)
+    -   Artículos
+    -   Presentaciones
+    -   Dashboards
+    -   Websites
+    -   Libros
+    -   Documentos interactivos
+-   Ejemplo
+:::
+
+::: {.column width="65%"}
+![](img/advanced-layout-html.png)
+:::
+:::::
+
+## ¿Qué es Quarto?
+
+:::::: columns
+:::: column
+::: incremental
+-   **Sistema** de publicación que combina **texto** y **código** en un solo documento
+-   Escribe en **Markdown** (sintaxis de formato simple) + chunks de código R
+-   Genera archivos en **HTML**, **PDF** o **Word**, **presentaciones** (con un clic)
+-   Sucesor de R Markdown — funciona con R, Python, Julia
+:::
+::::
+
+::: column
+![](img/jumpingrivers_featured.png)
+:::
+::::::
+
+## Estructura básica de un documento de Quarto {.smaller data-code-hl="/^(---|title: .*|author: .*|lang: .*|format: .*)$/g;;/^(# .*|## .*|El ensayo .*|Como muestra .*)$/g;;/^(```[{]r[}]|```|library.*|data_trial <- .*|ggplot.*|  geom_boxplot.*)$/g"}
+
+:::: columns
+::: {.column width="42%"}
+::: incremental
+1.  **YAML header** (para configurar el documento), entre dos líneas `---`
+2.  **Texto** en formato *Markdown*: `# Encabezado`, `**negrita**`, listas, enlaces...
+3.  **Chunks** de código R, entre ```` ```{r} ```` y ```` ``` ````: se ejecutan al renderizar y su resultado se inserta en ese punto
+:::
+:::
+
+::: {.column width="58%"}
+```` markdown
+---
+title: "Informe del ensayo clínico"
+author: "Tu nombre"
+lang: es
+format: html
+---
+
+# Introducción
+
+El ensayo incluye **300 pacientes** en tres grupos.
+
+```{{r}}
+library(tidyverse)
+data_trial <- read_csv("data/data_clinical_trial.csv")
+```
+
+## Ansiedad tras el tratamiento
+
+```{{r}}
+ggplot(data_trial, aes(x = group, y = anxiety_post)) +
+  geom_boxplot()
+```
+
+Como muestra el gráfico, el grupo control queda por encima.
+````
+:::
+::::
+
+## Qué pasa al pulsar `Render`
+
+![](img/quarto-flow.png){.nostretch fig-align="center" height="260px"}
+
+::: incremental
+-   **`.qmd`**: el fichero que escribes, texto + chunks de código R
+-   **`knitr`** ejecuta los chunks y el código en línea, y pega los resultados (números, tablas, figuras) en el texto. Sale un `.md`: solo texto y resultados, ya sin código que ejecutar
+-   **`pandoc`** convierte ese Markdown al formato final: HTML, Word, PDF... el que pida el YAML
+-   Tú solo pulsas **Render**: los dos pasos ocurren por detrás, en una sesión de R nueva y vacía. Por eso el `.qmd` tiene que cargar él mismo los paquetes y los datos
+:::
+
+## Crear un documento Quarto (lo hacemos juntos/as) {.exercise-slide .titulo-largo}
+
+::: incremental
+-   En RStudio: **File \> New File \> Quarto Document**
+-   Revisar el YAML: Elige título, autor y formato de salida (HTML recomendado para empezar)
+-   Guardar el documento. El archivo tiene extensión `.qmd`
+-   Dos modos de edición: **Source** (texto plano) y **Visual** (editor WYSIWYG: *"What You See Is What You Get"*)
+-   Renderizar: botón **Render** o `Ctrl/Cmd + Shift + K`
+:::
+
+## Parte 1. El encabezado YAML {.smaller data-code-hl="/^(title|author|date): .*$/g;;/^lang: .*$/g;;/^(format:|  html:)$/g;;/^    toc: .*$/g;;/^    embed-resources: .*$/g"}
+
+:::: columns
+::: {.column width="48%"}
+``` yaml
+---
+title: "Informe del ensayo clínico"
+author: "Tu Nombre"
+date: "2026-10-30"
+lang: es
+format:
+  html:
+    toc: true
+    embed-resources: true
+---
+```
+:::
+
+::: {.column width="52%"}
+::: incremental
+-   `title`, `author`, `date` — metadatos del documento
+-   `lang: es` — "Figura", "Tabla", fechas... en español
+-   `format: html` — formato de salida
+-   `toc: true` — tabla de contenidos automática
+-   `embed-resources: true` — un solo archivo HTML autocontenido (sin carpeta de dependencias): se puede enviar por correo
+:::
+
+::: fragment
+::: callout-caution
+## Importante
+El espaciado (sangría) importa: dos espacios por nivel (en RStudio, pulsar *Tab* escribe esos dos espacios)
+:::
+:::
+:::
+::::
+
+## Parte 2. Chunks de código R {.smaller data-code-hl="/^```.*$/g;;/^(library.*|ggplot.*|       mapping.*|                     fill.*|  geom_boxplot.*)$/g;;/^#[|] .*$/g;;/^#[|] echo.*$/g;;/^#[|] eval.*$/g;;/^#[|] code-fold.*$/g;;/^NOMATCH$/;;/^NOMATCH$/"}
+
+:::: columns
+::: {.column width="50%"}
+```` markdown
+```{{r}}
+#| echo: true
+#| eval: true
+#| code-fold: true
+
+library(tidyverse)
+ggplot(data = data_trial,
+       mapping = aes(x = group, y = anxiety_post,
+                     fill = group)) +
+  geom_boxplot()
+```
+````
+:::
+
+::: {.column width="50%"}
+::: incremental
+-   Insertar chunks: **Cmd/Ctrl** + **Shift** + **I** (o *Insert* \> *Executable Cell*)
+-   El código se ejecuta al renderizar, y su resultado (texto, tabla, gráfico) aparece debajo
+-   Las opciones van al principio, tras `#|`:
+    -   `echo: true` — mostrar el código
+    -   `eval: true` — ejecutar el código
+    -   `code-fold: true` — código plegado (botón "Código")
+    -   `fig-width` / `fig-height` — tamaño de la figura en pulgadas
+    -   `warning: false` — ocultar avisos
+:::
+:::
+::::
+
+## Parte 2. Opciones de chunk más útiles
+
+| Opción              | Qué hace                        |
+|---------------------|---------------------------------|
+| `echo: true/false`  | Mostrar/ocultar código          |
+| `eval: true/false`  | Ejecutar/saltar código          |
+| `warning: false`    | Ocultar advertencias            |
+| `message: false`    | Ocultar mensajes de carga       |
+| `code-fold`         | El código se (des)pliega        |
+| `fig-width: 7`      | Anchura de la figura (pulgadas) |
+| `fig-height: 5`     | Altura de la figura (pulgadas)  |
+| `fig-cap: "Titulo"` | Pie de figura                   |
+| `tbl-cap: "Titulo"` | Pie de tabla                    |
+
+## El error clásico: "en la consola funciona, pero Render falla"
+
+::: incremental
+- Al renderizar, Quarto ejecuta el documento en una **sesión nueva de R**, vacía: como después de `Restart R` (día 1)
+- Lo que tengas en tu *Environment* **no existe** para el documento: el `.qmd` tiene que cargar él mismo los paquetes y los datos, en un chunk al principio
+- Las rutas, con `here()` desde el proyecto (día 2): el documento se renderiza igual en tu ordenador y en el de tu colaborador/a
+- Si falla, el error dice el chunk: `Quitting from lines 23-31`
+:::
+
+## Parte 2: Extra — código en línea (*inline code*) {.smaller}
+
+Los números del texto salen de los datos: si cambian los datos, cambian los números al renderizar.
+
+. . .
+
+```{r}
+# en un chunk: calcular y guardar
+n_pacientes <- nrow(data_trial)
+media_post  <- data_trial |>
+  group_by(group) |>
+  summarise(media = round(mean(anxiety_post), 1))
+```
+
+. . .
+
+```{r eval=FALSE, echo=TRUE}
+El ensayo incluye `r n_pacientes` pacientes. Tras el tratamiento, la ansiedad
+media del grupo CBT fue `r media_post$media[media_post$group == "CBT"]` puntos.
+```
+
+. . .
+
+> El ensayo incluye `r n_pacientes` pacientes. Tras el tratamiento, la ansiedad media del grupo CBT fue `r media_post$media[media_post$group == "CBT"]` puntos.
+
+## Código en línea (2): el resultado del test en el texto {.smaller}
+
+```{r}
+anova_mixto <- aov_car(anxiety ~ group * momento + Error(patient_id / momento), data = datos_largo)
+tabla_mixto <- summary(anova_mixto)$univariate.tests   # la tabla del summary(), guardada como objeto
+tabla_mixto
+```
+
+::: {.fragment}
+```{r}
+tabla_mixto["group:momento", "F value"]   # [fila, columna], como el dia 1
+```
+:::
+
+::: {.incremental}
+- La tabla es una matriz: cada número se saca con `[fila, columna]`, y eso es lo que va dentro del código en línea
+:::
+
+## Código en línea (3): la frase del informe {.smaller}
+
+Lo que se escribe en el `.qmd`:
+
+::: {.fragment}
+```{r eval=FALSE, echo=TRUE}
+La interacción grupo × momento es significativa,
+*F*(`r tabla_mixto["group:momento", "num Df"]`, `r tabla_mixto["group:momento", "den Df"]`) =
+`r round(tabla_mixto["group:momento", "F value"], 2)`,
+*p* `r format.pval(tabla_mixto["group:momento", "Pr(>F)"], eps = 0.001)`.
+```
+:::
+
+::: {.fragment}
+Lo que sale al renderizar:
+
+> La interacción grupo × momento es significativa, *F*(`r tabla_mixto["group:momento", "num Df"]`, `r tabla_mixto["group:momento", "den Df"]`) = `r round(tabla_mixto["group:momento", "F value"], 2)`, *p* `r format.pval(tabla_mixto["group:momento", "Pr(>F)"], eps = 0.001)`.
+:::
+
+::: {.incremental}
+- `round(x, 2)` redondea la *F*; `format.pval(eps = 0.001)` escribe "<0.001" en vez de 0.0000000000000002
+- Si cambian los datos, al renderizar cambian los números del texto
+:::
+
+## Parte 3. El texto: sintaxis Markdown (Source vs. Visual) {.smaller data-code-hl="/^#.*$/g;;/^Participaron.*$/g;;/^ *- .*$/g;;/^\\[.*$/g"}
+
+::::: columns
+::: {.column width="48%"}
+``` markdown
+# Informe del ensayo
+
+## Métodos
+
+Participaron **300 pacientes** en *tres* grupos:
+
+- Terapia cognitivo-conductual (CBT)
+- Tratamiento farmacológico
+    - 12 semanas
+- Control
+
+[Datos y código](https://cimcyc.ugr.es)
+```
+:::
+
+::: {.column width="52%"}
+<div class="md-render">
+<h2 style="font-size: 1.5em; margin: 0.1em 0;">Informe del ensayo</h2>
+<h4 style="font-size: 1.1em; margin: 0.2em 0;">Métodos</h4>
+<p>Participaron <strong>300 pacientes</strong> en <em>tres</em> grupos:</p>
+<ul>
+<li>Terapia cognitivo-conductual (CBT)</li>
+<li>Tratamiento farmacológico
+<ul><li>12 semanas</li></ul>
+</li>
+<li>Control</li>
+</ul>
+<p><a href="https://cimcyc.ugr.es">Datos y código</a></p>
+</div>
+:::
+:::::
+
+::: incremental
+- **Encabezados**: `#` nivel 1, `##` nivel 2, `###` nivel 3... (las secciones de la tabla de contenidos)
+- **Énfasis**: `**negrita**`, `*cursiva*`
+- **Listas**: una línea por `-`; cuatro espacios de sangría = subnivel
+- **Enlaces**: `[texto](url)`
+:::
+
+## Parte 3. Más sintaxis Markdown
+
+| Sintaxis | Se convierte en... |
+|------------------------------------|------------------------------------|
+| `Texto plano` | Texto plano |
+| `*cursiva* o _cursiva_` | *cursiva* o *cursiva* |
+| `**negrita** o __negrita__` | **negrita** o **negrita** |
+| `**_negrita y cursiva_**` | ***negrita y cursiva*** |
+| `superíndice^2^` | superíndice^2^ |
+| `~~texto tachado~~` | ~~texto tachado~~ |
+| `[link](www.rstudio.com)` | [link](www.rstudio.com) |
+| `ecuación: $A = \pi*r^{2}$` | ecuación: $A = \pi*r^{2}$ |
+| `![](img/ansiedad_post_por_grupo.png)` | ![](img/ansiedad_post_por_grupo.png){width="210"} |
+
+## Tablas (1): la Tabla 1 del día 2 con `knitr::kable()` {.smaller}
+
+```{r}
+#| output-location: fragment
+# la tabla de group_by() + summarise() del dia 2...
+tabla_1 <- data_trial |>
+  group_by(group) |>
+  summarise(n          = n(),
+            media_pre  = round(mean(anxiety_pre), 1),
+            dt_pre     = round(sd(anxiety_pre), 1),
+            media_post = round(mean(anxiety_post), 1),
+            dt_post    = round(sd(anxiety_post), 1))
+
+# ...convertida en una tabla de informe (en la consola seria un tibble)
+knitr::kable(tabla_1,
+             col.names = c("Grupo", "n", "Media pre", "DT pre", "Media post", "DT post"))
+```
+
+## Tablas (2): la Tabla 1 automática con `gtsummary` {.smaller data-code-hl="/^    by .*$/g;;/^    statistic .*$/g;;/^(    label .*|      .* ~ .*)$/g;;/^NOMATCH$/;;/^NOMATCH$/"}
+
+:::: columns
+::: {.column width="46%"}
+```{r}
+#| eval: false
+# install.packages("gtsummary")
+library(gtsummary)
+
+data_trial |>
+  select(group, sex, age,
+         anxiety_pre, anxiety_post) |>
+  tbl_summary(
+    by        = group,
+    statistic = all_continuous() ~
+                "{mean} ({sd})",
+    label     = list(
+      sex          ~ "Sexo",
+      age          ~ "Edad",
+      anxiety_pre  ~ "Ansiedad pre",
+      anxiety_post ~ "Ansiedad post"))
+```
+:::
+
+::: {.column width="54%"}
+```{r}
+#| echo: false
+data_trial |>
+  select(group, sex, age, anxiety_pre, anxiety_post) |>
+  tbl_summary(by        = group,
+              statistic = all_continuous() ~ "{mean} ({sd})",
+              label     = list(sex ~ "Sexo", age ~ "Edad",
+                               anxiety_pre ~ "Ansiedad pre", anxiety_post ~ "Ansiedad post"))
+```
+:::
+::::
+
+::: incremental
+- `by`: una columna por grupo. Cuenta, resume y formatea sola: numéricas con media (DT), categóricas con n (%)
+- `statistic`: qué estadístico mostrar y con qué formato
+- `label`: los nombres de las variables tal como deben salir en la tabla
+- Otras: [`kableExtra`](https://haozhu233.github.io/kableExtra/) (estilo sobre `kable`), [`gt`](https://gt.rstudio.com/), [`flextable`](https://davidgohel.github.io/flextable/) (Word)
+:::
+
+## Figuras y tablas numeradas: referencias cruzadas {.smaller data-code-hl="/^#[|] (label|fig-cap|tbl-cap).*$/g;;/^.*@(fig|tbl)-.*$/g"}
+
+:::: columns
+::: {.column width="55%"}
+```` markdown
+```{{r}}
+#| label: fig-ansiedad
+#| fig-cap: "Ansiedad tras el tratamiento por grupo"
+grafico_ansiedad
+```
+
+Como muestra la @fig-ansiedad, el grupo control...
+
+```{{r}}
+#| label: tbl-descriptivos
+#| tbl-cap: "Características de la muestra por grupo"
+tabla_1 |> knitr::kable()
+```
+
+La @tbl-descriptivos resume la muestra.
+````
+:::
+
+::: {.column width="45%"}
+::: incremental
+- `label: fig-...` + `fig-cap:` numera la figura ("Figura 1") y pone el pie; `tbl-...` + `tbl-cap:`, lo mismo con tablas
+- `@fig-ansiedad` en el texto se convierte en "Figura 1" con enlace; si insertas otra figura antes, se renumeran solas
+:::
+:::
+::::
+
+## Bibliografía (1): citar con `[@clave]` {.smaller data-code-hl="/^bibliography: .*$/g;;/^csl: .*$/g;;/^.*\\[@.*$/g;;/^.*As @beck1988.*$/g;;/^(## References|::: \\{#refs\\}|:::)$/g"}
+
+:::: columns
+::: {.column width="50%"}
+```` markdown
+---
+title: "Clinical trial report"
+bibliography: references.bib
+csl: apa.csl
+---
+
+Anxiety was measured with the BAI [@beck1988].
+Pairwise comparisons used the Holm
+correction [@holm1979; @rcore].
+As @beck1988 showed, the BAI is reliable.
+
+## References
+
+::: {#refs}
+:::
+````
+:::
+
+::: {.column width="50%"}
+::: incremental
+- `references.bib`: la base de datos, en formato **BibTeX**: un bloque por referencia, con su **clave** (`@article{beck1988, author = ..., year = ...}`)
+- `apa.csl`: la **hoja de estilo** (APA 7); hay miles en [zotero.org/styles](https://www.zotero.org/styles). Cambias el archivo y todo el documento cambia de estilo
+- `[@clave]` → (Beck et al., 1988); varias con `;` → (Holm, 1979; R Core Team, 2026)
+- Sin corchetes → cita narrativa: Beck et al. (1988)
+- La lista de referencias se genera sola, solo con lo citado, donde pongas el div `#refs` (si no, al final)
+:::
+:::
+::::
+
+## Bibliografía (2): de dónde salen las referencias {.smaller}
+
+:::: columns
+::: {.column width="52%"}
+::: incremental
+- **Zotero** → seleccionar ítems o colección → *Export* → formato **BibTeX** → `references.bib`. Con el plugin *Better BibTeX*: claves legibles y estables, y el `.bib` se actualiza solo
+- **Editor Visual** de RStudio → *Insert* → *Citation*: busca en tu Zotero, añade la entrada al `.bib` y la cita al texto en un clic
+- **Los paquetes se citan solos**: `citation()` da la referencia de R, `citation("ggplot2")` la del paquete, y `toBibtex()` la convierte en BibTeX para pegarla en el `.bib` (solo falta ponerle la clave)
+:::
+:::
+
+::: {.column width="48%"}
+```{r}
+#| output-location: fragment
+# la cita de un paquete, lista para el .bib
+toBibtex(citation("ggplot2"))
+```
+:::
+::::
+
+## Pestañas: `panel-tabset` {.smaller}
+
+:::: columns
+::: {.column width="40%"}
+```` markdown
+::: {.panel-tabset}
+
+### Boxplot
+
+```{{r}}
+grafico_ansiedad
+```
+
+### Pre y post
+
+```{{r}}
+grafico_pre_post
+```
+
+### Tabla
+
+```{{r}}
+knitr::kable(tabla_1)
+```
+
+:::
+````
+Una pestaña por `###` dentro del div. El lector elige qué pestaña ver y el informe no se alarga. `grafico_ansiedad`, `grafico_pre_post` y `tabla_1` son objetos creados antes.
+:::
+
+::: {.column width="60%"}
+::: {.panel-tabset}
+
+### Boxplot
+
+```{r}
+#| echo: false
+#| fig-width: 6.5
+#| fig-height: 4
+grafico_ansiedad
+```
+
+### Pre y post
+
+```{r}
+#| echo: false
+#| fig-width: 6.5
+#| fig-height: 4
+grafico_pre_post
+```
+
+### Tabla
+
+```{r}
+#| echo: false
+knitr::kable(tabla_1, col.names = c("Grupo", "n", "Media pre", "DT pre", "Media post", "DT post"))
+```
+
+:::
+:::
+::::
+
+## No solo R: Python y Julia en el mismo documento {.smaller data-code-hl="/^```[{](python|julia)[}]$/g;;/^NOMATCH$/;;/^NOMATCH$/"}
+
+```` markdown
+```{{python}}
+import pandas as pd
+datos = pd.read_csv("data/raw_data/data_clinical_trial.csv")
+datos.groupby("group")["anxiety_post"].mean()
+```
+````
+
+```` markdown
+```{{julia}}
+using CSV, DataFrames, Statistics
+datos = CSV.read("data/raw_data/data_clinical_trial.csv", DataFrame)
+combine(groupby(datos, :group), :anxiety_post => mean)
+```
+````
+
+::: incremental
+- El motor de Quarto no es R: un chunk `{python}` o `{julia}` se ejecuta con ese lenguaje (hacen falta instalados; Python vía `reticulate` o Jupyter, Julia vía Jupyter o `JuliaCall`)
+- Un mismo `.qmd` puede mezclar lenguajes: el preprocesado en Python, el modelo en R, la figura en lo que prefieras
+- También Observable JS para gráficos interactivos
+:::
+
+## Renderizar a distintos formatos de salida {.smaller}
+
+![](img/renderizar.png){.nostretch fig-align="center" width="1100px"}
+
+::: incremental
+-   `format: html` — informe web (recomendado para empezar); `embed-resources: true` para un solo archivo
+-   `format: docx` — Word, editable por cualquier persona; con `reference-doc: plantilla.docx` sale con los estilos de la revista
+-   Manuscrito **APA 7** listo para enviar: en la Terminal, `quarto use template wjschne/apaquarto` crea el proyecto con la plantilla [apaquarto](https://wjschne.github.io/apaquarto/): Word, PDF y HTML en formato APA, con tablas y figuras numeradas
+-   `format: pdf` — requiere LaTeX (instalar con `tinytex::install_tinytex()`)
+-   `format: revealjs` — presentación de diapositivas (¡como este curso!)
+-   `format: dashboard` — panel interactivo
+-   Un mismo `.qmd` puede renderizarse a múltiples formatos
+:::
+
+# Ejercicio 2 {.section-slide background-color="#43464B"}
+
+## Ejercicio 2 — Tu primer informe Quarto {.exercise-slide}
+
+::: timer-box
+Tiempo: 20 minutos
+:::
+
+::: {.incremental .steps}
+1.  Crea un documento de Quarto: **File \> New File \> Quarto Document**, y guárdalo como `informe_ensayo.qmd` en la carpeta `exercises/`
+2.  Revisa el YAML: tu nombre, `lang: es`, `toc: true` y `embed-resources: true`
+3.  Escribe un encabezado `# Informe del ensayo clínico` y una frase de introducción
+4.  Añade chunks de código R (`Ctrl/Cmd + Shift + I`) para cada paso:
+    a) Cargar `tidyverse` y `here`, leer `data_clinical_trial.csv` y mostrar `glimpse()`
+    b) Tabla 1: media y DT de `anxiety_pre` y `anxiety_post` por grupo (`group_by()` + `summarise()`), mostrada con `knitr::kable()`
+    c) El boxplot de `anxiety_post` por grupo del bloque 1, con `labs()` y `theme_classic()`
+5.  Renderiza: botón **Render** (o `Ctrl/Cmd + Shift + K`)
+:::
+
+## Resumen del bloque 2
+
+::: {.rain .b2}
+<div class="rain-col"><div class="tile"><span>Documento Quarto</span></div><div class="rain-drops fragment"><code class="chip">.qmd</code><code class="chip">YAML</code><code class="chip">lang: es</code><code class="chip">format: html</code><code class="chip">embed-resources</code><code class="chip">format: docx</code></div></div>
+<div class="rain-col"><div class="tile"><span>Chunks de código</span></div><div class="rain-drops fragment"><code class="chip">&#96;&#96;&#96;{r}</code><code class="chip">#| echo: false</code><code class="chip">#| code-fold: true</code><code class="chip">#| label: fig-</code><code class="chip">#| fig-cap:</code><code class="chip">{python} {julia}</code></div></div>
+<div class="rain-col"><div class="tile"><span>Texto con datos</span></div><div class="rain-drops fragment"><code class="chip">&#96;r valor&#96;</code><code class="chip">@fig-nombre</code><code class="chip">@tbl-nombre</code><code class="chip">bibliography:</code><code class="chip">[@clave]</code></div></div>
+<div class="rain-col"><div class="tile"><span>Tablas y pestañas</span></div><div class="rain-drops fragment"><code class="chip">knitr::kable()</code><code class="chip">tbl_summary()</code><code class="chip">.panel-tabset</code></div></div>
+<div class="rain-col"><div class="tile"><span>Markdown y Render</span></div><div class="rain-drops fragment"><code class="chip"># Título</code><code class="chip">&#42;&#42;negrita&#42;&#42;</code><code class="chip">- lista</code><code class="chip">&#91;texto&#93;(url)</code><code class="chip">Render</code><code class="chip">html  pdf  docx</code></div></div>
+:::
+
+# Ejercicio 3 (final) {.section-slide background-color="#43464B"}
+
+## Ejercicio 3 (final) — el informe del ensayo {.exercise-slide}
+
+::: timer-box
+Tiempo: 60 minutos (bloque 3)
+:::
+
+::: incremental
+-   Abre `exercises/scripts/04_day4_bloque2_student.qmd`: tiene la estructura del informe y, en cada apartado, las instrucciones
+-   El resultado a reproducir está publicado en **HTML y Word**: `04_day4_bloque2_solutions.html` / `.docx`. El `.qmd` de la solución, después de la sesión
+-   El informe se escribe **en inglés**, como un manuscrito, y se renderiza a HTML y a Word
+-   Todo el código ya lo habéis escrito a lo largo del curso
+:::
+
+## ¿Para qué sirve todo esto? Llegan los datos de la replicación {.smaller}
+
+Un año después el ensayo se replica con otros pacientes: `data_clinical_trial_replication.csv`, mismas variables, otros resultados. ¿Cuánto hay que reescribir del informe? **Una línea** del primer chunk, y Render:
+
+```r
+data_trial <- read_csv(here("data", "raw_data", "data_clinical_trial_replication.csv"))
+```
+
+::: columns
+::: {.column width="55%"}
+|                                | Ensayo original | Replicación |
+|:-------------------------------|----------------:|------------:|
+| Pacientes                      | 300             | 240         |
+| Cambio pre → post, TCC         | −4.3            | −2.6        |
+| Cambio pre → post, farmacológico | −2.9          | −4.5        |
+| Cambio pre → post, control     | −0.6            | −1.6        |
+| Interacción grupo × momento, *F* | 138.91        | 79.12       |
+:::
+
+::: {.column width="45%"}
+::: incremental
+-   Se actualizan **solos**: el *n* del texto, la Tabla 1, las figuras, la *F* y la *p* en línea, las Tablas 2 y 3, las medias de la conclusión
+-   **No** se actualizan las frases de interpretación: "CBT somewhat more than medication" ya no es cierto con estos datos. Hay que releer el texto después de renderizar
+:::
+:::
+:::
+
+# Lo que han conseguido en el curso {.section-slide background-color="#43464B"}
+
+## Un nuevo flujo de trabajo
+
+![](img/r4ds_base.png)
+
+Algunas de las funciones que hemos visto en cada paso:
+
+::: incremental
+-   **Importar** → `read_csv()`, `readr`, proyectos R
+-   **Limpiar y reestructurar** → `select()`, `filter()`, `mutate()`, `pivot_longer()` / `pivot_wider()`
+-   **Explorar** → `glimpse()`, `summary()`, `group_by()` + `summarise()`
+-   **Visualizar** → `ggplot2`, `patchwork`, `facet_wrap()`
+-   **Analizar** → `cor.test()`, `t.test()`, `aov_car()`, `emmeans()`
+-   **Reportar** → Quarto, `knitr::kable()`, referencias cruzadas, `ggsave()`
+-   **Riguroso, Transparente y Reproducible**
+:::
+
+## Ahora podrán...
+
+::: incremental
+-   Analizar vuestros propios datos en R
+-   Crear gráficos de calidad de publicación
+-   Escribir informes reproducibles
+-   Seguir aprendiendo modelos más avanzados (mixtos, bayesianos, SEM)
+:::
+
+# Feedback final {.section-slide background-color="#43464B"}
+
+## ¿Cómo ha ido el curso? {.exercise-slide}
+
+::::: columns
+::: {.column width="50%"}
+Escanea el código QR o entra en [menti.com](https://www.menti.com) y escribe el código:
+
+**5564 5612**
+
+Cómo ha ido el día de hoy, qué cambiarías y qué te llevas.
+:::
+
+::: {.column width="50%"}
+![](img/menti_qr_feedback_dia4.png){fig-align="center" width="70%"}
+:::
+:::::

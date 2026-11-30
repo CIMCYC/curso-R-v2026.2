@@ -1,0 +1,2 @@
+# marker for here::here(): when the decks render from slides/, the project root is this folder
+# (slides/data -> ../exercises/data, the students project root is exercises/)

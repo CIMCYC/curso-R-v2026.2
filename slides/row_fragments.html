@@ -1,0 +1,22 @@
+<!-- Reveal table rows one by one: wrap a table in  ::: {.rows-fragment .steps}  ...  :::
+     Each body row becomes a reveal.js fragment (the .steps class gives the soft-yellow
+     highlight on the current row).
+     This script runs AFTER Reveal.initialize() (include-after-body), when the other fragments
+     of the slide already have a data-fragment-index. So, after marking the rows, every fragment
+     of a slide that contains a .rows-fragment table is renumbered in document order (rows first,
+     then whatever follows the table) and Reveal is told to re-sort them. -->
+<script>
+(function () {
+  var tables = document.querySelectorAll(".rows-fragment");
+  if (!tables.length) return;
+  tables.forEach(function (wrap) {
+    wrap.querySelectorAll("tbody tr").forEach(function (tr) { tr.classList.add("fragment"); });
+  });
+  var sections = new Set();
+  tables.forEach(function (wrap) { var sec = wrap.closest("section"); if (sec) sections.add(sec); });
+  sections.forEach(function (sec) {
+    sec.querySelectorAll(".fragment").forEach(function (el, i) { el.setAttribute("data-fragment-index", i); });
+  });
+  if (window.Reveal && typeof Reveal.sync === "function") { Reveal.sync(); }
+})();
+</script>

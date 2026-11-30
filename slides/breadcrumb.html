@@ -1,0 +1,27 @@
+<!-- Breadcrumb: grey line at the top-left of every content slide with the current
+     section (the last preceding section slide's title), e.g. "Vectores".
+     Hidden on the title slide, on section slides and on the day map. -->
+<div id="breadcrumb" style="position:fixed; top:14px; left:30px; z-index:100; font-family:Lato,sans-serif; font-size:24px; color:#5a6268; letter-spacing:0.02em; pointer-events:none; display:none;"></div>
+<script>
+(function () {
+  function update() {
+    var bc = document.getElementById("breadcrumb");
+    var cur = Reveal.getCurrentSlide();
+    var slides = Reveal.getSlides();
+    var i = slides.indexOf(cur), title = "";
+    if (cur.classList.contains("section-slide") || cur.id === "title-slide" || cur.classList.contains("mapa-dia")) {
+      bc.style.display = "none"; return;
+    }
+    for (var k = i; k >= 0; k--) {
+      if (slides[k].classList.contains("section-slide")) {
+        var h = slides[k].querySelector("h1, h2");
+        title = h ? h.textContent.trim() : ""; break;
+      }
+    }
+    if (!title) { bc.style.display = "none"; return; }
+    bc.textContent = title; bc.style.display = "block";
+  }
+  function arm() { if (window.Reveal && Reveal.isReady && Reveal.isReady()) { update(); Reveal.on("slidechanged", update); } else { setTimeout(arm, 150); } }
+  arm();
+})();
+</script>

@@ -1,0 +1,457 @@
+---
+title: "Introducción a la programación y análisis de datos en R"
+subtitle: "Día 2 · Bloque 2 — arrange(), mutate(), case_when(), combinar y unir tablas"
+author:
+  - name: "Filip Andras"
+    affiliations:
+      - name: "CIMCYC — Universidad de Granada"
+date: "2026-10-16"
+date-format: "D MMMM YYYY"
+lang: es
+format:
+  revealjs:
+    theme: [simple, custom.scss]
+    slide-number: "c/t"
+    width: 1600
+    height: 900
+    margin: 0.1
+    center: false
+    controls: true
+    transition: none
+    background-transition: none
+    code-overflow: wrap
+    code-fold: false
+    highlight-style: a11y-light
+    scrollable: true
+    footer: "Día 2 · Bloque 2 · Filip Andras · CIMCYC, Universidad de Granada"
+    include-after-body: [title_logos.html, row_fragments.html, breadcrumb.html, verb_highlight.html]
+    chalkboard: false
+    embed-resources: true
+execute:
+  echo: true
+  eval: true
+  warning: false
+  message: false
+# Student version of the deck: the solution slides of the exercises are removed.
+---
+
+
+```{r}
+#| echo: false
+#| eval: true
+library(tidyverse)
+library(here)   # rutas desde la raiz del proyecto
+options(scipen = 999)
+data_trial <- read_csv(here("data", "raw_data", "data_clinical_trial.csv"))
+sites <- read_csv(here("data", "raw_data", "data_sites.csv"))
+```
+
+## Mapa del día 2 {.mapa-dia .current-b2}
+
+{{< include _mapa_dia2.qmd >}}
+
+## El paquete de este bloque: `dplyr` {.tv-focus .focus-dplyr}
+
+{{< include _tidyverse_hexes.qmd >}}
+
+::: {style="font-size: 0.75em; margin-top: 0.2em; text-align: center;"}
+Haz clic en `dplyr` para abrir su chuleta oficial (*cheatsheet*).
+:::
+
+# Ordenar filas: `arrange()` {.section-slide .verb-section background-color="#43464B"}
+
+## `arrange()` --- ordenar filas {.smaller}
+
+::: {.que-hacemos}
+Ordenar por ansiedad pre-tratamiento (ascendente, por defecto)
+:::
+
+```{r}
+datos_ordenados <- data_trial |>
+  filter(group == "CBT") |>
+  arrange(anxiety_pre)
+head(datos_ordenados)
+```
+
+## `arrange()` --- orden descendente {.smaller}
+
+::: {.que-hacemos}
+Orden descendente: mayor puntuación primero
+:::
+
+```{r}
+datos_desc <- data_trial |>
+  filter(group == "CBT") |>
+  arrange(desc(anxiety_pre))
+head(datos_desc)
+```
+
+. . .
+
+`desc()` invierte el orden: de mayor a menor.
+
+## Ejercicio 6 — ordenar pacientes {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 5 minutos
+:::
+
+::: {.incremental .steps}
+1. Ordena `data_trial` por `wellbeing_pre` de **mayor a menor**.
+2. Muestra solo las columnas `patient_id`, `group`, `wellbeing_pre`.
+3. ¿Qué paciente tiene el bienestar más alto?
+4. Guarda el resultado en un objeto.
+:::
+
+# Crear y transformar variables: `mutate()` {.section-slide .verb-section background-color="#43464B"}
+
+## `mutate()` — transformar y crear variables
+
+`mutate()` es uno de los verbos **más importantes** de dplyr. Permite:
+
+::: {.incremental}
+- **Crear** nuevas columnas a partir de las existentes
+- **Modificar** columnas existentes (sobrescribirlas)
+- **Clasificar** datos con `if_else()` (2 categorías) o `case_when()` (varias)
+- Combinar con `select()` para ver solo las columnas relevantes
+:::
+
+## `mutate()` --- crear nuevas columnas {.smaller}
+
+::: {.que-hacemos}
+Crear una variable nueva: el cambio en la puntuación de ansiedad
+:::
+
+```{r}
+datos_cambio <- data_trial |>
+  mutate(anxiety_change = anxiety_post - anxiety_pre) |>
+  select(patient_id,
+         group,
+         anxiety_pre,
+         anxiety_post,
+         anxiety_change)
+head(datos_cambio)
+```
+
+¿Recuerdas cómo lo hicimos el primer día en R base?
+
+## `mutate()` --- modificar columnas existentes {.smaller}
+
+::: {.que-hacemos}
+Modificar una columna existente: redondear la edad
+:::
+
+```{r}
+datos_redondeados <- data_trial |>
+  mutate(age_rounded = round(age, -1)) |>  # -1 redondea a decenas
+  select(patient_id,
+         age,
+         age_rounded)
+head(datos_redondeados)
+```
+
+. . .
+
+Si usas el **mismo nombre** de columna, `mutate()` la sobrescribe.
+
+# Crear variables con condicionales {.section-slide background-color="#43464B"}
+
+## `if_else()` --- estructura
+
+La estructura es siempre:
+
+::: {.pseudocode}
+if_else(condicion, valor_si_TRUE, valor_si_FALSE)
+:::
+
+Es la misma idea que la función **SI** de Excel:
+`=SI(prueba_lógica; valor_si_verdadero; valor_si_falso)` (en Excel en inglés, `=IF()`)
+
+. . .
+
+- Si la condición se cumple → devuelve el segundo argumento
+- Si no se cumple → devuelve el tercer argumento
+- Se puede combinar con operadores: `&`, `|`, `>=`, `<=`, `==`, `!=`
+
+## `if_else()` --- dos categorías {.smaller}
+
+::: {.que-hacemos}
+Variable binaria: ansiedad alta vs. baja
+:::
+
+```{r}
+datos_ansiedad <- data_trial |>
+  mutate(ansiedad_alta = if_else(
+    anxiety_pre >= 15, "grave", "moderada_o_leve"
+  )) |>
+  select(patient_id,
+         anxiety_pre,
+         ansiedad_alta)
+head(datos_ansiedad)
+```
+
+## Ejercicio 7 — `if_else()` {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 5 minutos
+:::
+
+Usa `if_else()` para crear una nueva columna `grupo_edad` en `data_trial`:
+
+- Si `age >= 60` → `"senior"`
+- Si no → `"junior"`
+
+Después, cuenta cuántos pacientes hay en cada categoría con `count()`.
+
+## `case_when()` --- estructura
+
+::: {.pseudocode}
+<div class="pc-line">case_when(</div>
+<div class="pc-line">&nbsp;&nbsp;condicion_1 ~ &quot;resultado_1&quot;,</div>
+<div class="pc-line">&nbsp;&nbsp;condicion_2 ~ &quot;resultado_2&quot;,</div>
+<div class="pc-line">&nbsp;&nbsp;condicion_3 ~ &quot;resultado_3&quot;,</div>
+<div class="pc-line">&nbsp;&nbsp;.default&nbsp;&nbsp;&nbsp;&nbsp;= &quot;resultado_por_defecto&quot;</div>
+<div class="pc-line">)</div>
+:::
+
+## `case_when()` --- se evalúa en orden
+
+Cada valor baja por las condiciones **de arriba abajo** y se queda con la primera que es `TRUE`:
+
+::: {.cmp-diagram .cmp-cw}
+<div class="cmp-row"><div class="cmp-label"><code>anxiety_pre</code></div><div class="cmp-cell cmp-val">2</div><div class="cmp-cell cmp-val">7</div><div class="cmp-cell cmp-val">12</div><div class="cmp-cell cmp-val">18</div></div>
+<div class="cmp-row"><div class="cmp-label"><code>anxiety_pre &lt;= 4&nbsp;&nbsp;~ &quot;minima&quot;</code></div><div class="cmp-cell cmp-hit">TRUE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">FALSE</div></div>
+<div class="cmp-row"><div class="cmp-label"><code>anxiety_pre &lt;= 9&nbsp;&nbsp;~ &quot;leve&quot;</code></div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-hit">TRUE</div><div class="cmp-cell cmp-tf">FALSE</div><div class="cmp-cell cmp-tf">FALSE</div></div>
+<div class="cmp-row"><div class="cmp-label"><code>anxiety_pre &lt;= 14 ~ &quot;moderada&quot;</code></div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-hit">TRUE</div><div class="cmp-cell cmp-tf">FALSE</div></div>
+<div class="cmp-row"><div class="cmp-label"><code>.default&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= &quot;grave&quot;</code></div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-ghost"></div><div class="cmp-cell cmp-hit">resto</div></div>
+<div class="cmp-row"><div class="cmp-label">resultado</div><div class="cmp-cell cmp-num">&quot;minima&quot;</div><div class="cmp-cell cmp-num">&quot;leve&quot;</div><div class="cmp-cell cmp-num">&quot;moderada&quot;</div><div class="cmp-cell cmp-num">&quot;grave&quot;</div></div>
+:::
+
+::: {style="font-size: 0.6em; color: #6c757d;"}
+`TRUE` en naranja: se asigna ese resultado y ya no se mira nada más · `FALSE`: pasa a la línea siguiente · casilla vacía: esa condición ya no se evalúa
+:::
+
+. . .
+
+::: {.callout-tip}
+## Importante
+Las condiciones se evalúan **en orden**. La primera que se cumple "gana". Por eso no necesitamos escribir `>= 5 & <= 9` --- si llega a la segunda línea, ya sabemos que `> 4`.
+:::
+
+## `case_when()` --- múltiples categorías
+
+¿Y si queremos más de dos categorías?
+
+::: {.que-hacemos}
+Clasificar la gravedad según la escala de ansiedad GAD-7 (0-21)
+:::
+
+```{r}
+#| output-location: slide
+datos_gravedad <- data_trial |>
+  mutate(gravedad_ansiedad = case_when(
+    anxiety_pre <= 4  ~ "minima",
+    anxiety_pre <= 9  ~ "leve",
+    anxiety_pre <= 14 ~ "moderada",
+    .default          = "grave"
+  )) |>
+  select(patient_id,
+         anxiety_pre,
+         gravedad_ansiedad)
+head(datos_gravedad)
+```
+
+## Ejercicio 8 — clasificar la gravedad de la depresión {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 7 minutos
+:::
+
+Crea una columna `gravedad_depresion` en `data_trial` usando `case_when()` basada en `depression_pre` (PHQ-9, rango 0-27):
+
+- `<= 4` → `"minima"`
+- `<= 9` → `"leve"`
+- `<= 14` → `"moderada"`
+- `<= 19` → `"moderadamente_grave"`
+- resto → `"grave"`
+
+Guarda el resultado y usa `count()` para ver cuántos pacientes hay en cada categoría.
+
+## Errores comunes --- case_when() (1/2)
+
+```{r}
+#| error: true
+# error 1: olvidar .default --- deja NAs en filas que no coinciden
+data_trial |>
+  mutate(nivel = case_when(
+    anxiety_pre <= 4 ~ "minima",
+    anxiety_pre <= 9 ~ "leve"
+  )) |>
+  count(nivel)
+```
+
+## Errores comunes --- case_when() (2/2)
+
+```{r}
+#| error: true
+# error 2: orden de condiciones erroneo (primera que coincide gana)
+data_trial |>
+  mutate(nivel = case_when(
+    anxiety_pre <= 14 ~ "moderada",
+    anxiety_pre <= 4  ~ "minima",   # nunca se alcanza
+    .default          = "grave"
+  )) |>
+  count(nivel)
+```
+
+**Solución:** ordena las condiciones de **más restrictiva a menos restrictiva**, y usa `.default` para capturar el resto.
+
+# Combinar tablas {.section-slide background-color="#43464B"}
+
+## `bind_rows()` --- apilar filas {.code-wide}
+
+Cuando tenemos dos tablas con las **mismas columnas** y queremos unirlas verticalmente:
+
+::: {.que-hacemos}
+Ejemplo: notas de dos clases distintas
+:::
+
+```{r}
+#| output-location: column
+clase_A <- tibble(
+  alumno = c("Ana", "Ben", "Carlos"),
+  nota   = c(85, 92, 78)
+)
+clase_B <- tibble(
+  alumno = c("Diana", "Eva"),
+  nota   = c(90, 88)
+)
+# apilar verticalmente
+todas_las_notas <-
+  bind_rows(clase_A, clase_B)
+todas_las_notas
+```
+
+## `bind_cols()` --- pegar columnas {.code-wide}
+
+Cuando tenemos dos tablas con el **mismo número de filas** y queremos unirlas horizontalmente:
+
+::: {.que-hacemos}
+Pegar lado a lado (¡mismo número de filas!)
+:::
+
+```{r}
+#| output-location: column
+nombres <- tibble(
+  alumno = c("Ana", "Ben", "Carlos")
+)
+notas <- tibble(
+  nota = c(85, 92, 78)
+)
+datos_pegados <-
+  bind_cols(nombres, notas)
+datos_pegados
+```
+
+. . .
+
+::: {.callout-caution}
+## Cuidado
+`bind_cols()` sí comprueba que las dos tablas tengan el **mismo número de filas** (si no, da error), pero **no** comprueba que cada fila sea la misma persona: pega por posición. Úsalo solo cuando estés seguro de que el orden es correcto.
+:::
+
+
+# Joins {.section-slide background-color="#43464B"}
+
+## ¿Por qué necesitamos joins?
+
+Los datos a menudo vienen en **tablas separadas** que comparten una columna clave.
+
+. . .
+
+Los datos de pacientes están en `data_clinical_trial.csv` pero la información de cada clínica (ciudad, región, director, capacidad) está en `data_sites.csv`.
+
+. . .
+
+Los unimos mediante la columna clave compartida: **`site_id`**
+
+. . .
+
+Los **joins** combinan tablas basándose en esa columna compartida.
+
+## Tipos de joins
+
+:::: {.columns}
+::: {.column width="45%"}
+![](img/joins4.png){width="100%"}
+:::
+::: {.column width="55%"}
+```{=html}
+<!-- one click per join: an orange frame moves over left_join, right_join, inner_join, full_join.
+     Frame positions = each entry's vertical extent measured in the image (px / image height). -->
+<div class="join-img">
+<img src="img/joins2.png" alt="left_join y right_join">
+<div class="join-hl fragment" style="top: 1.5%; height: 46%;"></div>
+<div class="join-hl fragment" style="top: 53%; height: 45.5%;"></div>
+</div>
+<div class="join-img">
+<img src="img/joins3.png" alt="inner_join y full_join">
+<div class="join-hl fragment" style="top: 3.5%; height: 45%;"></div>
+<div class="join-hl fragment" style="top: 54%; height: 44.5%;"></div>
+</div>
+```
+:::
+::::
+
+::: {style="font-size: 0.5em; text-align: center; color: #999;"}
+Fuente: [dplyr cheatsheet](https://rstudio.github.io/cheatsheets/data-transformation.pdf)
+:::
+
+## ¿Qué hace `left_join()`?
+
+::: {.definicion}
+`left_join()` junta dos data frames basándose en un **identificador común**: una columna clave que está en las dos tablas (aquí, `site_id`).
+:::
+
+En nuestro ejemplo, con `data_trial` y `sites`:
+
+- Mantiene **todas las filas** de la tabla izquierda (`data_trial`)
+- Añade las columnas de la tabla derecha (`sites`) donde coincide la columna clave
+- Si no hay coincidencia, rellena con `NA`
+
+## `left_join()` --- mantener todo de la izquierda {.smaller}
+
+::: {.que-hacemos}
+Unir **todos** los pacientes con los datos de las clínicas por `site_id`
+:::
+
+```{r}
+datos_con_clinica <- left_join(data_trial, sites, by = "site_id")
+head(datos_con_clinica)
+```
+
+## Ejercicio 9 — unir, clasificar y comparar {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 20 minutos
+:::
+
+::: {.incremental .steps}
+1. Carga los datos de seguimiento: `data_followup <- read_csv(here("data", "raw_data", "data_clinical_trial_followup.csv"))`
+2. Haz un `left_join()` de `data_trial` con `data_followup` por `patient_id`
+3. Clasifica la gravedad de ansiedad en **pre**, **post** y **followup** con `case_when()` (GAD-7: ≤4 mínima, ≤9 leve, ≤14 moderada, resto grave)
+4. Cuenta el número de pacientes en cada categoría de gravedad para cada momento (`count()`)
+5. Crea columnas de **mejora** (`anxiety_pre - anxiety_post`) y **mantenimiento** (`anxiety_post - anxiety_followup`) con `mutate()`
+6. Guarda el resultado en `datos_clasificados`
+:::
+
+## Resumen del bloque 2
+
+::: {.rain .b2}
+<div class="rain-col"><div class="tile"><span>Ordenar filas</span></div><div class="rain-drops fragment"><code class="chip">arrange()</code><code class="chip">desc()</code></div></div>
+<div class="rain-col"><div class="tile"><span>Crear y transformar variables</span></div><div class="rain-drops fragment"><code class="chip">mutate()</code><code class="chip">round()</code></div></div>
+<div class="rain-col"><div class="tile"><span>Condicionales</span></div><div class="rain-drops fragment"><code class="chip">if_else()</code><code class="chip">case_when()</code><code class="chip">.default =</code><code class="chip">count()</code></div></div>
+<div class="rain-col"><div class="tile"><span>Combinar tablas</span></div><div class="rain-drops fragment"><code class="chip">bind_rows()</code><code class="chip">bind_cols()</code></div></div>
+<div class="rain-col"><div class="tile"><span>Joins</span></div><div class="rain-drops fragment"><code class="chip">left_join()</code><code class="chip">by = &quot;site_id&quot;</code></div></div>
+:::
+

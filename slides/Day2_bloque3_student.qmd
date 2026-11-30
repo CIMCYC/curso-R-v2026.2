@@ -1,0 +1,515 @@
+---
+title: "Introducción a la programación y análisis de datos en R"
+subtitle: "Día 2 · Bloque 3 — group_by() + summarise(), pipelines completos"
+author:
+  - name: "Filip Andras"
+    affiliations:
+      - name: "CIMCYC — Universidad de Granada"
+date: "2026-10-16"
+date-format: "D MMMM YYYY"
+lang: es
+format:
+  revealjs:
+    theme: [simple, custom.scss]
+    slide-number: "c/t"
+    width: 1600
+    height: 900
+    margin: 0.1
+    center: false
+    controls: true
+    transition: none
+    background-transition: none
+    code-overflow: wrap
+    code-fold: false
+    highlight-style: a11y-light
+    scrollable: true
+    footer: "Día 2 · Bloque 3 · Filip Andras · CIMCYC, Universidad de Granada"
+    include-after-body: [title_logos.html, row_fragments.html, breadcrumb.html, verb_highlight.html]
+    chalkboard: false
+    embed-resources: true
+execute:
+  echo: true
+  eval: true
+  warning: false
+  message: false
+# Student version of the deck: the solution slides of the exercises are removed.
+---
+
+
+```{r}
+#| echo: false
+#| eval: true
+library(tidyverse)
+library(here)   # rutas desde la raiz del proyecto
+options(scipen = 999)
+data_trial <- read_csv(here("data", "raw_data", "data_clinical_trial.csv"))
+sites <- read_csv(here("data", "raw_data", "data_sites.csv"))
+data_followup <- read_csv(here("data", "raw_data", "data_clinical_trial_followup.csv"))
+```
+
+## Mapa del día 2 {.mapa-dia .current-b3}
+
+{{< include _mapa_dia2.qmd >}}
+
+## Objetivo del bloque 3
+
+1. **Resumir datos por grupo** con `group_by()` + `summarise()`
+2. [**Construir pipelines completos** integrando los verbos de tidyverse del día 2]{.atenuado}
+3. [**Exportar datos** procesados con `write_csv()`]{.atenuado}
+
+Al final del bloque podrás construir esta tabla con nuestros datos:
+
+```{r}
+#| echo: false
+# target table for the block: mean (SD) anxiety per group and time point, built with
+# group_by() + summarise(); the code itself is taught during the block
+data_followup_obj <- read_csv(here("data", "raw_data", "data_clinical_trial_followup.csv"))
+tabla_objetivo <- data_trial |>
+  left_join(data_followup_obj, by = "patient_id") |>
+  group_by(group) |>
+  summarise(
+    n           = n(),
+    pre         = sprintf("%.1f (%.1f)", mean(anxiety_pre, na.rm = TRUE), sd(anxiety_pre, na.rm = TRUE)),
+    post        = sprintf("%.1f (%.1f)", mean(anxiety_post, na.rm = TRUE), sd(anxiety_post, na.rm = TRUE)),
+    seguimiento = sprintf("%.1f (%.1f)", mean(anxiety_followup, na.rm = TRUE), sd(anxiety_followup, na.rm = TRUE)),
+    .groups     = "drop"
+  ) |>
+  mutate(group = recode(group, CBT = "CBT", pharmacological = "Farmacol&oacute;gico",
+                        control = "Control (lista de espera)"))
+knitr::kable(
+  x = tabla_objetivo,
+  format = "html",
+  col.names = c("Grupo", "n", "Pre", "Post", "Seguimiento"),
+  align = c("l", "c", "c", "c", "c"),
+  caption = "Tabla 1. Ansiedad (GAD-7) por grupo y momento: media (DT)",
+  table.attr = 'class="tabla-apa"',
+  escape = FALSE   # lets the &oacute; entity render as an accent (code stays ASCII)
+)
+```
+
+## El paquete de este bloque: `dplyr` {.tv-focus .focus-dplyr}
+
+{{< include _tidyverse_hexes.qmd >}}
+
+::: {style="font-size: 0.75em; margin-top: 0.2em; text-align: center;"}
+Haz clic en `dplyr` para abrir su chuleta oficial (*cheatsheet*).
+:::
+
+# Agregar datos: `summarise()` {.section-slide .verb-section background-color="#43464B"}
+
+## Funciones de agregación {.table-left}
+
+| Función | Qué calcula |
+|---------|-------------|
+| `mean()` | Media |
+| `sd()` | Desviación estándar |
+| `median()` | Mediana |
+| `min()`, `max()` | Mínimo, máximo |
+| `sum()` | Suma total |
+| `n()` | Número de filas |
+
+. . .
+
+::: {.callout-tip}
+## Consejo
+Usa siempre `na.rm = TRUE` con `mean()`, `sd()`, etc. Si hay algún `NA`, el resultado será `NA` sin este argumento.
+:::
+
+## `summarise()` --- calcular estadísticos {.smaller}
+
+`summarise()` **resume** un dataset en una sola fila:
+
+::: {.que-hacemos}
+Ansiedad media pre-tratamiento
+:::
+
+```{r}
+resumen_global <- data_trial |>
+  summarise(
+    media_ansiedad = mean(anxiety_pre, na.rm = TRUE),
+    sd_ansiedad    = sd(anxiety_pre, na.rm = TRUE),
+    n              = n()
+  )
+resumen_global
+```
+
+. . .
+
+En **R base** (lo que hicimos el día 1), cada estadístico es una línea y devuelve un solo número:
+
+```{r}
+#| results: hold
+#| output-location: column
+mean(data_trial$anxiety_pre, na.rm = TRUE)
+sd(data_trial$anxiety_pre, na.rm = TRUE)
+nrow(data_trial)
+```
+
+## ¿Qué hace `group_by()`?
+
+Con `summarise()` obtenemos **una fila para todo el dataset**. Para la Tabla 1 necesitamos **una fila por grupo**: eso es lo que añade `group_by()`.
+
+. . .
+
+Es como separar los datos en carpetas y hacer el cálculo en cada carpeta por separado:
+
+::: {.gb-grid}
+<div class="fn-box fn-in gb-c1"><div class="fn-label">data_trial</div>300 pacientes</div>
+<div class="fn-arrow fn-step gb-c2"><span>&#8594;</span><code>group_by(group)</code></div>
+<div class="fn-stack gb-c3"><div class="fn-box fn-fn fn-type"><span>CBT</span><span>100</span></div><div class="fn-box fn-fn fn-type"><span>control</span><span>100</span></div><div class="fn-box fn-fn fn-type"><span>pharmacological</span><span>100</span></div></div>
+<div class="fn-arrow fn-step gb-c4"><span>&#8594;</span><code>summarise(media = mean(anxiety_pre))</code></div>
+<div class="fn-stack gb-c5"><div class="fn-box fn-out fn-type"><span>CBT</span><span>15.1</span></div><div class="fn-box fn-out fn-type"><span>control</span><span>15.7</span></div><div class="fn-box fn-out fn-type"><span>pharmacological</span><span>15.7</span></div></div>
+<div class="gb-cap gb-c3"><span class="gb-up">&#8593;</span>1&#46; <strong>Divide</strong> el dataset en grupos según la(s) variable(s) que le pasemos</div>
+<div class="gb-cap gb-c4"><span class="gb-up">&#8593;</span>2&#46; Las operaciones posteriores se aplican <strong>dentro de cada grupo</strong></div>
+<div class="gb-cap gb-c5"><span class="gb-up">&#8593;</span>3&#46; El resultado tiene una fila por grupo</div>
+:::
+
+## Dúo dinámico: `group_by() |> summarise()` {.smaller data-verbs="group_by summarise"}
+
+¿Y si queremos la media **por tipo de tratamiento**?
+
+::: {.que-hacemos}
+Ansiedad media **por** tipo de tratamiento
+:::
+
+```{r}
+resumen_por_grupo <- data_trial |>
+  filter(group != "control") |>
+  group_by(group) |>
+  summarise(
+    media_ansiedad = mean(anxiety_pre, na.rm = TRUE),
+    sd_ansiedad    = sd(anxiety_pre, na.rm = TRUE),
+    n              = n()
+  )
+resumen_por_grupo
+```
+
+## El argumento `.by`: lo mismo, sin `group_by()` {.smaller data-hl=".by"}
+
+::: {.que-hacemos}
+Agrupar **dentro** de `summarise()` con el argumento `.by`
+:::
+
+```{r}
+resumen_por_grupo_by <- data_trial |>
+  filter(group != "control") |>
+  summarise(
+    media_ansiedad = mean(anxiety_pre, na.rm = TRUE),
+    sd_ansiedad    = sd(anxiety_pre, na.rm = TRUE),
+    n              = n(),
+    .by            = group
+  )
+resumen_por_grupo_by
+```
+
+## ¿Qué es `.groups = "drop"`?
+
+Después de `summarise()`, R mantiene la agrupación residual por defecto.
+
+. . .
+
+`.groups = "drop"` elimina toda la agrupación --- como si hiciéramos `ungroup()` al final.
+
+. . .
+
+::: {.buena-practica}
+Incluye siempre `.groups = "drop"` en tus `summarise()`, sobre todo si sigues trabajando con el resultado. Si queda agrupado, el siguiente `mutate()` o `summarise()` se calcula **dentro de cada grupo** sin avisar.
+:::
+
+## Múltiples variables de agrupación {data-hl="group, sex|.groups = \"drop\""}
+
+```{r}
+# ansiedad media por GRUPO y SEXO
+resumen_grupo_sexo <- data_trial |>
+  filter(group != "control") |>
+  group_by(group, sex) |>
+  summarise(
+    media_ansiedad = mean(anxiety_pre, na.rm = TRUE),
+    .groups = "drop"
+  )
+resumen_grupo_sexo
+```
+
+## Ejercicio 10 — practicar `group_by()` + `summarise()` {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 10 minutos
+:::
+
+::: {.incremental .steps}
+1. Empieza con la sesión limpia: reinicia R con **Session → Restart R** (`Ctrl/Cmd + Shift + F10`)
+2. Carga los paquetes necesarios
+3. Carga los datos (`data_trial`, `data_followup`)
+4. Crea una columna `cambio` = `depression_pre - depression_post` con `mutate()`
+5. Agrupa por grupo **y** sexo con `group_by()`
+6. Con `summarise()`, calcula la media de `depression_pre`, `depression_post` y `cambio`, y el número de pacientes (`n()`)
+7. Ordena el resultado de mayor a menor cambio medio con `arrange(desc())`. ¿Qué combinación muestra mayor cambio?
+:::
+
+## Errores comunes — group_by() + summarise() (1/2) {.smaller .code-tall}
+
+```{r}
+#| error: true
+# error 1: olvidar summarise() --- group_by() solo no calcula nada
+data_trial |>
+  group_by(group)
+```
+
+## Errores comunes — group_by() + summarise() (2/2)
+
+```{r}
+#| error: true
+# error 2: usar mean() en una columna de texto
+data_trial |>
+  group_by(group) |>
+  summarise(media = mean(sex))
+```
+
+**Solución:** `group_by()` **siempre** debe seguirse de `summarise()` (o `mutate()`), y solo se puede aplicar `mean()` a columnas numéricas.
+
+## `count()` --- un atajo útil
+
+::: {.callout-tip}
+## Tip
+`count()`, que ya usamos en el bloque 2, es un atajo de `group_by()` + `summarise(n = n())`. Estas dos líneas cuentan lo mismo:
+
+```r
+data_trial |> count(group, sex)
+data_trial |> group_by(group, sex) |> summarise(n = n())
+```
+:::
+
+# Pipelines completos {.section-slide background-color="#43464B"}
+
+## Pipeline completo (1): preprocesar
+
+```r
+datos_preprocesados <- datos |>
+  filter(...)           |>     # filtrar filas
+  left_join(...)        |>     # unir tablas
+  rename(...)           |>     # renombrar columnas
+  relocate(...)         |>     # reordenar columnas
+  mutate(
+    mejora = pre - post,       # crear variables nuevas
+    cambio = if_else(...),     # clasificar en 2 categorias
+    gravedad = case_when(...)  # clasificar en varias categorias
+  )
+```
+
+## Pipeline completo (2): resumir
+
+```r
+datos_resumidos <- datos_preprocesados |>
+  group_by(...)   |>           # agrupar
+  summarise(...)  |>           # calcular estadisticos
+  arrange(...)                 # ordenar
+
+write_csv(datos_resumidos, here("data", "processed_data", "..."))  # guardar
+```
+
+## Consejo: construir pipelines paso a paso
+
+No escribas todo de una vez. Construye el pipeline **línea a línea**:
+
+. . .
+
+::: {.incremental}
+1. Empieza con los datos: `data_trial |>`
+2. Añade `filter()` → ejecuta → ¿es correcto?
+3. Añade `mutate()` → ejecuta → ¿es correcto?
+4. Añade `group_by()` + `summarise()` → ejecuta
+5. Añade `arrange()` al final
+:::
+
+. . .
+
+::: {.callout-tip}
+## Truco
+Selecciona solo **hasta cierta línea** y ejecuta con `Ctrl/Cmd + Enter`. Así ves el resultado parcial en cada paso.
+:::
+
+# Guardar datos procesados {.section-slide background-color="#43464B"}
+
+## `write_csv()` — exportar a CSV
+
+Los datos de `data/raw_data/` son **de solo lectura**.
+Cuando limpias o transformas los datos, guarda el resultado en
+`data/processed_data/`.
+
+```{r}
+#| eval: false
+
+# sin pipe
+write_csv(datos_preprocesados,
+          here("data", "processed_data", "preprocessed_data.csv"))
+
+# con pipe
+datos_preprocesados |>
+  write_csv(here("data", "processed_data", "preprocessed_data.csv"))
+```
+
+. . .
+
+::: {.callout-important}
+**Nunca sobrescribas los datos originales.** Siempre exporta a
+`data/processed_data/` con un nombre descriptivo.
+:::
+
+## Otros formatos de exportación
+
+| Formato | Ejemplo |
+|---------|---------|
+| **CSV** | `write_csv(datos, here("output", "my_data.csv"))` |
+| **RDS** | `write_rds(modelo, here("output", "my_model.rds"))` |
+| **Excel** | `writexl::write_xlsx(datos, here("output", "results.xlsx"))` |
+| **SPSS** | `haven::write_sav(datos, here("output", "data.sav"))` |
+
+. . .
+
+::: {.callout-tip}
+## ¿Qué es RDS?
+RDS (*R Data Serialization*) es el formato nativo de R. Guarda **cualquier objeto** de R exactamente como está: data frames, factores con niveles, listas, e incluso **modelos estadísticos** (e.g., un modelo de regresión). Muy útil cuando un modelo tarda mucho en ajustar y quieres guardarlo para reutilizarlo sin recalcular.
+:::
+
+## CSV vs. RDS: un factor con etiquetas (1/4) {.smaller}
+
+::: {.que-hacemos}
+Datos codificados como en SPSS (1, 2, 3): convertir el grupo en factor, guardarlo en CSV y en RDS
+:::
+
+```{r}
+#| include: false
+dir.create(here("output"), showWarnings = FALSE)
+```
+
+```{r}
+pacientes <- tibble(
+  id    = 1:6,
+  grupo = c(1, 2, 3, 1, 2, 3)   # un codigo por grupo
+) |>
+  mutate(grupo = factor(grupo,
+                        levels = c(1, 2, 3),
+                        labels = c("control", "farmacologico", "CBT")))
+write_csv(pacientes, here("output", "pacientes.csv"))
+write_rds(pacientes, here("output", "pacientes.rds"))
+```
+
+## CSV vs. RDS: un factor con etiquetas (2/4)
+
+```{r}
+# CSV: texto, sin niveles
+pacientes_csv <- read_csv(here("output", "pacientes.csv"))
+```
+
+```{r}
+str(pacientes_csv)
+```
+
+## CSV vs. RDS: un factor con etiquetas (3/4)
+
+```{r}
+# RDS: el factor tal cual
+pacientes_rds <- read_rds(here("output", "pacientes.rds"))
+```
+
+```{r}
+str(pacientes_rds)
+```
+
+## CSV vs. RDS: un factor con etiquetas (4/4)
+
+¿En qué orden salen los grupos al contarlos?
+
+::::: columns
+::: {.column style="width: 50%;"}
+**Desde el CSV**
+
+```{r}
+count(pacientes_csv, grupo)
+```
+:::
+
+::: {.column style="width: 50%;"}
+**Desde el RDS**
+
+```{r}
+count(pacientes_rds, grupo)
+```
+:::
+:::::
+
+# Pipeline de preprocesado {.section-slide background-color="#43464B"}
+
+## El objetivo: la Tabla 1
+
+Con lo que hemos visto en este bloque ya podemos construir la tabla del principio:
+
+```{r}
+#| echo: false
+# same table object as on 'Objetivo del bloque 3'
+knitr::kable(
+  x = tabla_objetivo,
+  format = "html",
+  col.names = c("Grupo", "n", "Pre", "Post", "Seguimiento"),
+  align = c("l", "c", "c", "c", "c"),
+  caption = "Tabla 1. Ansiedad (GAD-7) por grupo y momento: media (DT)",
+  table.attr = 'class="tabla-apa"',
+  escape = FALSE
+)
+```
+
+## Ejercicio 11 — preparar los datos y construir la Tabla 1 {.exercise-slide}
+
+::: {.timer-box}
+Tiempo: 20 minutos
+:::
+
+Los datos ya están cargados. El objetivo es la **Tabla 1** del principio del bloque y el archivo con el que trabajaremos el día 3:
+
+::: {.incremental .steps}
+1. Une `data_trial` con `data_followup` por `patient_id` (`left_join()`) y guarda el resultado en `datos_preprocesados`
+2. Guarda `datos_preprocesados` en `data/processed_data/preprocessed_data.csv` con `write_csv()` y `here()`: los análisis del día 3 parten de este archivo
+3. Construye la Tabla 1: agrupa por `group` y calcula `n()` y la media y la DT de `anxiety_pre`, `anxiety_post` y `anxiety_followup` (con `.groups = "drop"`)
+4. Redondea las medias y las DT a 1 decimal con `round()`
+:::
+
+## Ejercicio 11 — si te sobra tiempo {.exercise-slide}
+
+Sobre `datos_preprocesados` (sin cambiar el archivo del paso 2):
+
+::: {.incremental .steps}
+1. Crea `mejora_pre_post = anxiety_pre - anxiety_post` y `mejora_pre_followup = anxiety_pre - anxiety_followup`, y guarda el resultado en `datos_mejora`
+2. Clasifica cada mejora con `if_else()` (`"mejora"` si es mayor que 0, `"empeora"` si no) en dos columnas: `cambio_pre_post` y `cambio_pre_followup`
+3. Cuenta cuántos pacientes mejoran y cuántos empeoran **por grupo** (`count()`), para cada una de las dos columnas
+:::
+
+## Resumen del bloque 3
+
+::: {.rain .b3}
+<div class="rain-col"><div class="tile"><span>Agregar datos: <code>group_by()</code> + <code>summarise()</code></span></div><div class="rain-drops fragment"><code class="chip chip-new">summarise()</code><code class="chip chip-new">group_by()</code><code class="chip">mean()  sd()</code><code class="chip">median()</code><code class="chip chip-new">n()</code><code class="chip chip-new">.groups = &quot;drop&quot;</code><code class="chip">count()</code></div></div>
+<div class="rain-col"><div class="tile"><span>Pipelines completos</span></div><div class="rain-drops fragment"><code class="chip">filter()</code><code class="chip">left_join()</code><code class="chip">rename()</code><code class="chip">relocate()</code><code class="chip">mutate()</code><code class="chip chip-new">group_by()</code><code class="chip chip-new">summarise()</code><code class="chip">arrange()</code></div></div>
+<div class="rain-col"><div class="tile"><span>Guardar datos procesados</span></div><div class="rain-drops fragment"><code class="chip chip-new">write_csv()</code><code class="chip chip-new">write_rds()</code><code class="chip chip-new">write_xlsx()</code><code class="chip chip-new">write_sav()</code><code class="chip">here()</code></div></div>
+<div class="rain-col"><div class="tile"><span>Pipeline de preprocesado</span></div><div class="rain-drops fragment"><code class="chip">left_join()</code><code class="chip chip-new">write_csv()</code><code class="chip chip-new">group_by()</code><code class="chip chip-new">summarise()</code><code class="chip">round()</code></div></div>
+:::
+
+::: {style="font-size: 0.6em; color: #6c757d; margin-top: 0.8em;"}
+Con borde naranja: funciones **nuevas** de este bloque.
+:::
+
+# Mentimeter {.section-slide background-color="#43464B"}
+
+## Mentimeter ¿Cómo ha ido el día?
+
+::::: columns
+::: {.column width="50%"}
+Escanea el código QR o entra en [menti.com](https://www.menti.com) y escribe el código:
+
+**8734 9702**
+
+Dos minutos de feedback: qué ha quedado claro, qué no, y qué cambiarías para la próxima sesión.
+:::
+
+::: {.column width="50%"}
+![](img/menti_qr_feedback_dia2.png){fig-align="center" width="70%"}
+:::
+:::::
